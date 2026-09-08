@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="capstone2026.client/capstone2026.client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="Capstone2026.Server/Capstone2026.Server.csproj" />
+</Solution>
