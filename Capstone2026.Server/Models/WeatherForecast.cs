@@ -1,4 +1,4 @@
-namespace Capstone2026.Server
+namespace Capstone2026.Server.Models
 {
     public class WeatherForecast
     {
