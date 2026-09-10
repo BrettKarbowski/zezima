@@ -2,7 +2,7 @@
   <header class="app-header">
     <div class="header-content">
       <h1>Zezima <span>Backlog</span></h1>
-      <button id="addTaskBtn" class="add-task-btn">Add Task</button>
+      <button id="addTaskBtn" class="add-task-btn" @click="showAddTask">Add Task</button>
     </div>
   </header>
 
@@ -41,39 +41,35 @@
     </section>
   </main>
 
-  <!-- Model for adding new tasks -->
-  <div class="modal-overlay" id="modalOverlay">
-    <div class="modal">
-      <h3 id="modalTitle">Add New Task</h3>
-      <label for="taskTitle">Title</label>
-      <input type="text" id="taskTitle" placeholder="Enter task title" maxlength="60" />
-
-      <label for="taskDescription">Description</label>
-      <textarea id="taskDescription" placeholder="Add more details..." rows="3"></textarea>
-
-      <label for="taskPriority">Priority</label>
-      <select id="taskPriority">
-        <option value="low">Low</option>
-        <option value="medium">Medium</option>
-        <option value="high">High</option>
-      </select>
-
-      <div class="modal-actions">
-        <button id="cancelTaskBtn" class="cancel-btn">Cancel</button>
-        <button id="saveTaskBtn" class="save-btn">Save</button>
-      </div>
-    </div>
+  <div v-if="isAddTaskVisible">
+    <AddTaskForm @close="closeAddTaskForm" @save="addNewTask" />
   </div>
 
   <!-- Delete confirmation toast -->
   <div class="toast" id="toast"></div>
 </template>
 
-<script>
+<script setup lang="ts">
+  import { ref } from 'vue'
+  import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
 
+  const isAddTaskVisible = ref(false)
+
+  function showAddTask() {
+    isAddTaskVisible.value = true
+  }
+
+  function closeAddTaskForm() {
+    isAddTaskVisible.value = false
+  }
+
+  function addNewTask() {
+    // All of the code inside here is going to handle adding a new task to the backlog.
+    closeAddTaskForm()
+  }
 </script>
 
-<style>
+<style scoped>
   * {
     margin: 0;
     padding: 0;
@@ -283,27 +279,6 @@
     border-left-color: #ff6b6b;
   }
 
-  .task-title {
-    font-size: 14.5px;
-    font-weight: 600;
-    margin-bottom: 6px;
-    padding-right: 20px;
-    word-break: break-word;
-  }
-
-  .task-description {
-    font-size: 12.5px;
-    color: #9aa4c2;
-    margin-bottom: 10px;
-    word-break: break-word;
-  }
-
-  .task-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
   .priority-bagde {
     font-size: 10.5px;
     font-weight: 700;
@@ -358,32 +333,6 @@
     border-radius: 10px;
   }
 
-  .modal-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(5, 8, 16, 0.7);
-    backdrop-filter: blur(3px);
-    align-items: center;
-    justify-content: center;
-    z-index: 100;
-  }
-
-  .modal-overlay.active {
-    display: flex;
-  }
-
-  .modal {
-    background: #1a2136;
-    border: 1px solid #2e3856;
-    border-radius: 8px;
-    padding: 26px;
-    width: 90%;
-    max-width: 420px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    animation: pop 0.5s ease;
-  }
-
   @keyframes pop {
     from {
       transform: scale(0.95);
@@ -394,44 +343,6 @@
       transform: scale(1);
       opacity: 1;
     }
-  }
-
-  .modal h3 {
-    margin-bottom: 16px;
-    font-size: 18px;
-  }
-
-  .modal label {
-    display: block;
-    font-size: 12.5px;
-    color: #9aa4c2;
-    margin: 12px 0 6px;
-  }
-
-  .modal input,
-  .modal textarea,
-  .modal select {
-    width: 100%;
-    background: #232b45;
-    border: 1px solid #2e3856;
-    color: #eef1f8;
-    padding: 10px 12px;
-    border-radius: 5px;
-    font-size: 13.5px;
-    resize: none;
-  }
-
-  .modal input:focus,
-  .modal textarea:focus,
-  .modal select:focus {
-    outline: 1px solid #8b7cf6;
-  }
-
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 22px;
   }
 
   .btn-primary,
