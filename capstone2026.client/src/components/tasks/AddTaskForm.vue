@@ -29,7 +29,7 @@
 
 <style scoped>
   .modal-overlay {
-    display: block;
+    display: flex;
     position: fixed;
     inset: 0;
     background: rgba(5, 8, 16, 0.7);

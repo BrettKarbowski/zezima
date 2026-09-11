@@ -70,24 +70,10 @@
 </script>
 
 <style scoped>
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  }
-
-  body {
-    background: linear-gradient(160deg, #0f1420, #10162a 60%, #0c1120);
-    color: #eef1f8;
-    min-height: 100vh;
-  }
-
   .app-header {
     background: #161c2c;
     border-bottom: 1px solid #2e3856;
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 10;
   }
 
