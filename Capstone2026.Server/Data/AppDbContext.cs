@@ -2,10 +2,12 @@
 using System.Collections.Generic;
 using Capstone2026.Server.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 
 namespace Capstone2026.Server.Data;
 
-public partial class AppDbContext : DbContext
+public partial class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
 {
     public AppDbContext()
     {
@@ -42,6 +44,8 @@ public partial class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+
         modelBuilder.Entity<Assignment>(entity =>
         {
             entity.HasKey(e => e.AssignmentId).HasName("PK__Assignme__32499E770230A0CB");
@@ -201,17 +205,37 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<User>(entity =>
         {
-            entity.HasKey(e => e.UserId).HasName("PK__User__1788CC4CF3FB0335");
-
             entity.ToTable("User");
 
-            entity.HasIndex(e => e.Username, "UQ__User__536C85E42A23AD97").IsUnique();
+            entity.Property(e => e.Id)
+                .HasColumnName("UserId");
 
-            entity.HasIndex(e => e.Email, "UQ__User__A9D10534F95C0AE4").IsUnique();
+            entity.Property(e => e.UserName)
+                .HasColumnName("Username")
+                .HasMaxLength(50);
 
-            entity.Property(e => e.Email).HasMaxLength(100);
-            entity.Property(e => e.PasswordHash).HasMaxLength(255);
-            entity.Property(e => e.Username).HasMaxLength(50);
+            entity.Property(e => e.NormalizedUserName)
+                .HasMaxLength(50);
+
+            entity.Property(e => e.Email)
+                .HasMaxLength(100);
+
+            entity.Property(e => e.NormalizedEmail)
+                .HasMaxLength(100);
+
+            entity.Property(e => e.PasswordHash)
+                .HasMaxLength(255);
+
+            entity.Property(e => e.SecurityStamp)
+                .HasMaxLength(255);
+
+            entity.Property(e => e.ConcurrencyStamp)
+                .HasMaxLength(255);
+
+            entity.HasIndex(e => e.NormalizedUserName)
+                .IsUnique();
+
+            entity.HasIndex(e => e.NormalizedEmail);
         });
 
         OnModelCreatingPartial(modelBuilder);
