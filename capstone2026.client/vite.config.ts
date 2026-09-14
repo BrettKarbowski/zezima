@@ -52,8 +52,8 @@ export default defineConfig({
     server: {
         proxy: {
             '^/api': {
-                target,
-                secure: true
+                target: 'http://localhost:5166',
+                secure: false
             }
         },
         port: parseInt(env.DEV_SERVER_PORT || '65379'),

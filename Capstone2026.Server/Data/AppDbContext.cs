@@ -36,12 +36,6 @@ public partial class AppDbContext : IdentityDbContext<User, IdentityRole<int>, i
 
     public virtual DbSet<Models.TaskStatus> TaskStatuses { get; set; }
 
-    public virtual DbSet<User> Users { get; set; }
-
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseSqlServer("Server=(localdb)\\mssqllocaldb;Database=zezima2026;Trusted_Connection=True;");
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -237,6 +231,77 @@ public partial class AppDbContext : IdentityDbContext<User, IdentityRole<int>, i
 
             entity.HasIndex(e => e.NormalizedEmail);
         });
+
+
+        // Seed data
+
+        modelBuilder.Entity<Models.TaskStatus>().HasData(
+            new Models.TaskStatus
+            {
+                TaskStatusId = 1,
+                TaskStatusName = "To Do"
+            },
+            new Models.TaskStatus
+            {
+                TaskStatusId = 2,
+                TaskStatusName = "In Progress"
+            },
+            new Models.TaskStatus
+            {
+                TaskStatusId = 3,
+                TaskStatusName = "In Review"
+            },
+            new Models.TaskStatus
+            {
+                TaskStatusId = 4,
+                TaskStatusName = "Done"
+            }
+        );
+
+        modelBuilder.Entity<Priority>().HasData(
+            new Priority
+            {
+                PriorityId = 1,
+                PriorityName = "Low"
+            },
+            new Priority
+            {
+                PriorityId = 2,
+                PriorityName = "Medium"
+            },
+            new Priority
+            {
+                PriorityId = 3,
+                PriorityName = "High"
+            },
+            new Priority
+            {
+                PriorityId = 4,
+                PriorityName = "Critical"
+            }
+        );
+
+        modelBuilder.Entity<Project>().HasData(
+            new Project
+            {
+                ProjectId = 1,
+                ProjectName = "Zezima Development",
+                ProjectDescription = "Development project for the Zezima application.",
+                CreatedDate = new DateTime(2026, 9, 14)
+            }
+        );
+
+        modelBuilder.Entity<Board>().HasData(
+            new Board
+            {
+                BoardId = 1,
+                ProjectId = 1,
+                BoardName = "Main Board",
+                StartDate = new DateTime(2026, 9, 14),
+                EndDate = null,
+                Status = "Active"
+            }
+        );
 
         OnModelCreatingPartial(modelBuilder);
     }

@@ -91,6 +91,16 @@ namespace Capstone2026.Server.Migrations
                     b.HasIndex("ProjectId");
 
                     b.ToTable("Board", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            BoardId = 1,
+                            BoardName = "Main Board",
+                            ProjectId = 1,
+                            StartDate = new DateTime(2026, 9, 14, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Status = "Active"
+                        });
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.Comment", b =>
@@ -208,6 +218,28 @@ namespace Capstone2026.Server.Migrations
                         .HasName("PK__Priority__D0A3D0BE2CFF6D37");
 
                     b.ToTable("Priority", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            PriorityId = 1,
+                            PriorityName = "Low"
+                        },
+                        new
+                        {
+                            PriorityId = 2,
+                            PriorityName = "Medium"
+                        },
+                        new
+                        {
+                            PriorityId = 3,
+                            PriorityName = "High"
+                        },
+                        new
+                        {
+                            PriorityId = 4,
+                            PriorityName = "Critical"
+                        });
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.Project", b =>
@@ -237,6 +269,15 @@ namespace Capstone2026.Server.Migrations
                         .HasName("PK__Project__761ABED0B3249827");
 
                     b.ToTable("Project", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            ProjectId = 1,
+                            CreatedDate = new DateTime(2026, 9, 14, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            ProjectDescription = "Development project for the Zezima application.",
+                            ProjectName = "Zezima Development"
+                        });
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.ProjectUser", b =>
@@ -275,6 +316,28 @@ namespace Capstone2026.Server.Migrations
                         .HasName("PK__TaskStat__C023DD6C095A7E93");
 
                     b.ToTable("TaskStatus", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            TaskStatusId = 1,
+                            TaskStatusName = "To Do"
+                        },
+                        new
+                        {
+                            TaskStatusId = 2,
+                            TaskStatusName = "In Progress"
+                        },
+                        new
+                        {
+                            TaskStatusId = 3,
+                            TaskStatusName = "In Review"
+                        },
+                        new
+                        {
+                            TaskStatusId = 4,
+                            TaskStatusName = "Done"
+                        });
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.User", b =>
