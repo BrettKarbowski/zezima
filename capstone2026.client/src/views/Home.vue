@@ -1,9 +1,9 @@
 <template>
   <main>
-    <h1>Welcome to Project Zezima!</h1>
-    <p>Project Zezima is a dashboard for managing and visualizing project progress in terms of sprints, tasks, and items.</p>
-    <p>Click the button below to create an initial project and get started.</p>
-    <button>Get Started</button>
+    <div class="home-container">
+      <h1>Welcome to Project Zezima!</h1>
+      <p>Project Zezima is a dashboard for managing and visualizing project progress in terms of sprints, tasks, and items.</p>
+    </div>
   </main>
 </template>
 
@@ -11,6 +11,12 @@
 </script>
 
 <style scoped>
+
+  .home-container {
+      display: grid;
+      place-items: center;
+      height: 100vh;
+  }
   button {
     justify-self: center;
     background-color: #4CAF50;

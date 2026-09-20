@@ -1,8 +1,10 @@
 <template>
   <Header />
-  <div>
+
+  <main class="page-content">
     <router-view />
-  </div>
+  </main>
+
   <Footer />
 </template>
 
@@ -11,3 +13,10 @@
   import Footer from './components/Footer.vue' 
 
 </script>
+
+<style scoped>
+  .page-content {
+    padding-top: 70px;
+    padding-bottom: 60px;
+  }
+</style>
