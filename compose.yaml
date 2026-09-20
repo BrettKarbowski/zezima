@@ -1,19 +1,76 @@
-# Comments are provided throughout this file to help you get started.
-# If you need more help, visit the Docker Compose reference guide at
-# https://docs.docker.com/go/compose-spec-reference/
-
-# Here the instructions define your application as a service called "server".
-# This service is built from the Dockerfile in the current directory.
-# You can add other services your application may depend on here, such as a
-# database or a cache. For examples, see the Awesome Compose repository:
-# https://github.com/docker/awesome-compose
 services:
+  
+  # ASP.NET Core Web API (server side)
   server:
     build:
       context: .
-      target: final
+      dockerfile: Capstone2026.Server/Dockerfile
     ports:
-      - 8080:8080
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__PostgresConnection=Host=postgres_db;Port=5432;Database=zezimadb;Username=myuser;Password=YourStrongPassword123!
+      - ConnectionStrings__DefaultConnection=Server=sql_server,1433;Database=capstonedb;User Id=sa;Password=MyStrongPassword123!;TrustServerCertificate=True
+    depends_on:
+      - postgres_db
+      - sql_server
+  
+  # Vue Frontend (client side)
+  client:
+    build:
+      context: ./capstone2026.client
+      dockerfile: Dockerfile
+    ports:
+      - "3000:5173"
+    volumes:
+      - ./capstone2026.client:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      - server
+  
+  # PostgreSQL Database
+  postgres_db:
+    image: postgres:16-alpine
+    container_name: project_postgres
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: YourStrongPassword123!
+      POSTGRES_DB: zezimadb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # pgAdmin (Web UI for PostgreSQL)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: capstone2026_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80" # Access pgAdmin at http://localhost:5050
+    depends_on:
+      - postgres_db
+
+  # Microsoft SQL Server
+  sql_server:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: capstone2026_sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "MyStrongPassword123!"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+  
+volumes:
+  pgdata:
+  sqldata:  
+
 
 # The commented out section below is an example of how to define a PostgreSQL
 # database that your application can use. `depends_on` tells Docker Compose to
