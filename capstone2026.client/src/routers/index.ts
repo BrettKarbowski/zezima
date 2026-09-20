@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 
 import Home from '../views/Home.vue';
-import Backlog from '../views/Backlog.vue';
+import Board from '../views/Board.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -13,11 +13,12 @@ const router = createRouter({
       component: Home
     },
     {
-      path: '/backlog',
-      name: 'Backlog',
-      component: Backlog
-    }
+      path: '/board',
+      name: 'Board',
+      component: Board
+    },
   ]
+
 });
 
 export default router;

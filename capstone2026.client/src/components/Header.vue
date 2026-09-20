@@ -6,7 +6,7 @@
 
     <nav>
       <router-link to="/">Home</router-link>
-      <router-link to="/backlog">Backlog</router-link>
+      <router-link to="/board">Board</router-link>
     </nav>
   </header>
 </template>
