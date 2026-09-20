@@ -1,0 +1,112 @@
+<template>
+  <section class="column">
+    <div class="column-header">
+      <h2>
+        <span class="dot" :class="dotClass"></span>
+        {{ title }}
+      </h2>
+
+      <span class="task-count">
+        {{ taskCount }}
+      </span>
+    </div>
+
+    <div class="task-list"
+         :id="status"
+         :data-status="status">
+      <slot />
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+  import { computed } from 'vue'
+
+  interface Props {
+    title: string
+    status: string
+    taskCount?: number
+  }
+
+  const props = withDefaults(defineProps<Props>(), {
+    taskCount: 0
+  })
+
+  const dotClass = computed(() => `dot-${props.status}`)
+</script>
+
+<style scoped>
+  .column {
+    background: #1a2136;
+    border-radius: 8px;
+    border: 1px solid #2e3856;
+    display: flex;
+    flex-direction: column;
+    min-height: 500px;
+  }
+
+  .column-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 18px;
+    border-bottom: 1px solid #2e3856;
+  }
+
+    .column-header h2 {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #eef1f8;
+    }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline;
+  }
+
+  .dot-todo {
+    background-color: #d21404;
+  }
+
+  .dot-inprogress {
+    background-color: #ff922b;
+  }
+
+  .dot-review {
+    background-color: #4dabf7;
+  }
+
+  .dot-done {
+    background-color: #51cf66;
+  }
+
+  .task-count {
+    background: #232b45;
+    color: #9aa4c2;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 20px;
+  }
+
+  .task-list {
+    flex: 1;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 100px;
+    transition: all 0.25s ease;
+  }
+
+    .task-list.drag-over {
+      background: rgba(139, 124, 246, 0.08);
+      border: 2px solid #8b7cf6;
+      border-radius: 10px;
+    }
+</style>
