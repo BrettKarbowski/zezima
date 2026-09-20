@@ -53,7 +53,7 @@ export default defineConfig({
         proxy: {
             '^/api': {
                 target: 'http://server:8080',
-                secure: true,
+                secure: false,
                 changeOrigin: true
             }
         },
