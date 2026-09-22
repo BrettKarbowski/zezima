@@ -22,8 +22,6 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
 
     public DbSet<IssueAssignment> IssueAssignments => Set<IssueAssignment>();
 
-    public DbSet<Comment> Comments => Set<Comment>();
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -63,6 +61,10 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
 
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.Property(e => e.IsArchived)
+                .IsRequired()
+                .HasDefaultValue(false);
         });
 
         // ProjectMember - joining table for User and Project, includes a Role property for future permission changes
@@ -92,10 +94,29 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        // Backlog
+        modelBuilder.Entity<Backlog>(entity =>
+        {
+            entity.HasKey(e => e.BacklogId);
+
+            entity.HasOne(e => e.Project)
+                .WithOne(e => e.Backlog)
+                .HasForeignKey<Backlog>(e => e.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(e => e.ProjectId)
+                .IsUnique();
+        });
+
         // Board
         modelBuilder.Entity<Board>(entity =>
         {
+            entity.ToTable("Boards");
+
             entity.HasKey(e => e.BoardId);
+
+            entity.Property(e => e.BoardId)
+                .ValueGeneratedOnAdd();
 
             entity.Property(e => e.Name)
                 .IsRequired()
@@ -104,20 +125,15 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
             entity.Property(e => e.Status)
                 .HasMaxLength(50);
 
-            entity.Property(e => e.IsDefault)
-                .IsRequired();
-
             // Project to Board
             entity.HasOne(e => e.Project)
                 .WithMany(e => e.Boards)
                 .HasForeignKey(e => e.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Only one default board per project, and NEEDS a default board for issues to be tracked.
-            // The backlog will be initialized as the default board for new projects.
-            entity.HasIndex(e => e.ProjectId)
-                .IsUnique()
-                .HasFilter("\"IsDefault\" = TRUE");
+            entity.Property(e => e.IsArchived)
+                .IsRequired()
+                .HasDefaultValue(false);
         });
 
         // Issue
@@ -128,6 +144,10 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
             entity.Property(e => e.Description)
                 .IsRequired()
                 .HasColumnType("text");
+
+            entity.Property(e => e.IsArchived)
+                .IsRequired()
+                .HasDefaultValue(false);
 
             // Flexible issue information, mainly including IssueType, Status, and Priority.
             //
@@ -149,6 +169,10 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
             entity.Property(e => e.Attachments)
                 .HasColumnType("jsonb");
 
+            // Comments will only be visible from the issue itself.
+            entity.Property(e => e.Comments)
+                .HasColumnType("jsonb");
+
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
@@ -159,6 +183,12 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
             entity.HasOne(e => e.Board)
                 .WithMany(e => e.Issues)
                 .HasForeignKey(e => e.BoardId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // Issue to Backlog, used as the default access point for issues on a project
+            entity.HasOne(e => e.Backlog)
+                .WithMany(e => e.Issues)
+                .HasForeignKey(e => e.BacklogId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             // Issue to CreatedBy (User) - used for tracking data
@@ -189,41 +219,6 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
                 .WithMany(e => e.IssueAssignments)
                 .HasForeignKey(e => e.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        // Comment
-        modelBuilder.Entity<Comment>(entity =>
-        {
-            entity.HasKey(e => e.CommentId);
-
-            // Flexible comment data.
-            entity.Property(e => e.CommentData)
-                .HasColumnType("jsonb");
-
-
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-            entity.Property(e => e.UpdatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-            // Comment to Issue
-            entity.HasOne(e => e.Issue)
-                .WithMany(e => e.Comments)
-                .HasForeignKey(e => e.IssueId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            // Comment to User
-            entity.HasOne(e => e.User)
-                .WithMany(e => e.Comments)
-                .HasForeignKey(e => e.UserId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            // Comment to ParentComment
-            entity.HasOne(e => e.ParentComment)
-                .WithMany(e => e.Replies)
-                .HasForeignKey(e => e.ParentCommentId)
-                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
