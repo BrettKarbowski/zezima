@@ -23,6 +23,25 @@ namespace Capstone2026.Server.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Capstone2026.Server.Models.Backlog", b =>
+                {
+                    b.Property<int>("BacklogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("BacklogId"));
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("BacklogId");
+
+                    b.HasIndex("ProjectId")
+                        .IsUnique();
+
+                    b.ToTable("Backlog");
+                });
+
             modelBuilder.Entity("Capstone2026.Server.Models.Board", b =>
                 {
                     b.Property<int>("BoardId")
@@ -34,8 +53,10 @@ namespace Capstone2026.Server.Migrations
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<bool>("IsDefault")
-                        .HasColumnType("boolean");
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -54,52 +75,9 @@ namespace Capstone2026.Server.Migrations
 
                     b.HasKey("BoardId");
 
-                    b.HasIndex("ProjectId")
-                        .IsUnique()
-                        .HasFilter("\"IsDefault\" = TRUE");
+                    b.HasIndex("ProjectId");
 
-                    b.ToTable("Boards");
-                });
-
-            modelBuilder.Entity("Capstone2026.Server.Models.Comment", b =>
-                {
-                    b.Property<int>("CommentId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("CommentId"));
-
-                    b.Property<JsonDocument>("CommentData")
-                        .HasColumnType("jsonb");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-                    b.Property<int>("IssueId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("ParentCommentId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("CommentId");
-
-                    b.HasIndex("IssueId");
-
-                    b.HasIndex("ParentCommentId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("Comments");
+                    b.ToTable("Boards", (string)null);
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.Issue", b =>
@@ -113,8 +91,14 @@ namespace Capstone2026.Server.Migrations
                     b.Property<JsonDocument>("Attachments")
                         .HasColumnType("jsonb");
 
-                    b.Property<int>("BoardId")
+                    b.Property<int>("BacklogId")
                         .HasColumnType("integer");
+
+                    b.Property<int?>("BoardId")
+                        .HasColumnType("integer");
+
+                    b.Property<JsonDocument>("Comments")
+                        .HasColumnType("jsonb");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -128,6 +112,11 @@ namespace Capstone2026.Server.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<JsonDocument>("IssueDetails")
                         .HasColumnType("jsonb");
 
@@ -140,6 +129,8 @@ namespace Capstone2026.Server.Migrations
                         .HasColumnType("jsonb");
 
                     b.HasKey("IssueId");
+
+                    b.HasIndex("BacklogId");
 
                     b.HasIndex("BoardId");
 
@@ -181,6 +172,11 @@ namespace Capstone2026.Server.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("text");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -413,6 +409,17 @@ namespace Capstone2026.Server.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Capstone2026.Server.Models.Backlog", b =>
+                {
+                    b.HasOne("Capstone2026.Server.Models.Project", "Project")
+                        .WithOne("Backlog")
+                        .HasForeignKey("Capstone2026.Server.Models.Backlog", "ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("Capstone2026.Server.Models.Board", b =>
                 {
                     b.HasOne("Capstone2026.Server.Models.Project", "Project")
@@ -424,45 +431,26 @@ namespace Capstone2026.Server.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("Capstone2026.Server.Models.Comment", b =>
+            modelBuilder.Entity("Capstone2026.Server.Models.Issue", b =>
                 {
-                    b.HasOne("Capstone2026.Server.Models.Issue", "Issue")
-                        .WithMany("Comments")
-                        .HasForeignKey("IssueId")
+                    b.HasOne("Capstone2026.Server.Models.Backlog", "Backlog")
+                        .WithMany("Issues")
+                        .HasForeignKey("BacklogId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Capstone2026.Server.Models.Comment", "ParentComment")
-                        .WithMany("Replies")
-                        .HasForeignKey("ParentCommentId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Capstone2026.Server.Models.User", "User")
-                        .WithMany("Comments")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Issue");
-
-                    b.Navigation("ParentComment");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Capstone2026.Server.Models.Issue", b =>
-                {
                     b.HasOne("Capstone2026.Server.Models.Board", "Board")
                         .WithMany("Issues")
                         .HasForeignKey("BoardId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Capstone2026.Server.Models.User", "CreatedBy")
                         .WithMany("CreatedIssues")
                         .HasForeignKey("CreatedById")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Backlog");
 
                     b.Navigation("Board");
 
@@ -558,25 +546,26 @@ namespace Capstone2026.Server.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Capstone2026.Server.Models.Backlog", b =>
+                {
+                    b.Navigation("Issues");
+                });
+
             modelBuilder.Entity("Capstone2026.Server.Models.Board", b =>
                 {
                     b.Navigation("Issues");
                 });
 
-            modelBuilder.Entity("Capstone2026.Server.Models.Comment", b =>
-                {
-                    b.Navigation("Replies");
-                });
-
             modelBuilder.Entity("Capstone2026.Server.Models.Issue", b =>
                 {
                     b.Navigation("Assignments");
-
-                    b.Navigation("Comments");
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.Project", b =>
                 {
+                    b.Navigation("Backlog")
+                        .IsRequired();
+
                     b.Navigation("Boards");
 
                     b.Navigation("Members");
@@ -584,8 +573,6 @@ namespace Capstone2026.Server.Migrations
 
             modelBuilder.Entity("Capstone2026.Server.Models.User", b =>
                 {
-                    b.Navigation("Comments");
-
                     b.Navigation("CreatedIssues");
 
                     b.Navigation("IssueAssignments");
