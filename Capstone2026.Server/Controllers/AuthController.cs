@@ -12,12 +12,22 @@ namespace Capstone2026.Server.Controllers
         private readonly UserManager<User> _userManager;
         private readonly SignInManager<User> _signInManager;
 
+        /// <summary>
+        /// Initializes the authentication controller with the ASP.NET Identity services needed to manage users and sign-ins.
+        /// </summary>
+        /// <param name="userManager">Provides user creation, lookup, and validation support.</param>
+        /// <param name="signInManager">Provides sign-in and sign-out operations for application users.</param>
         public AuthController(UserManager<User> userManager, SignInManager<User> signInManager)
         {
             _userManager = userManager;
             _signInManager = signInManager;
         }
 
+        /// <summary>
+        /// Registers a new user account and signs the user in immediately upon successful creation.
+        /// </summary>
+        /// <param name="request">The registration payload containing the username, email, and password.</param>
+        /// <returns>Returns a 200 OK response with the created user details, or a 400 Bad Request if validation fails.</returns>
         [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterRequest request)
         {
@@ -50,6 +60,11 @@ namespace Capstone2026.Server.Controllers
             });
         }
 
+        /// <summary>
+        /// Authenticates an existing user and signs them in if the provided username and password are valid.
+        /// </summary>
+        /// <param name="request">The login payload containing the username and password.</param>
+        /// <returns>Returns a 200 OK response with the authenticated user details, or a 401 Unauthorized response for invalid credentials.</returns>
         [HttpPost("login")]
         public async Task<IActionResult> Login(LoginRequest request)
         {
@@ -86,6 +101,10 @@ namespace Capstone2026.Server.Controllers
             });
         }
 
+        /// <summary>
+        /// Signs the currently authenticated user out of the application session.
+        /// </summary>
+        /// <returns>Returns a 200 OK response confirming that the user was signed out.</returns>
         [Authorize]
         [HttpPost("logout")]
         public async Task<IActionResult> Logout()
@@ -98,6 +117,10 @@ namespace Capstone2026.Server.Controllers
             });
         }
 
+        /// <summary>
+        /// Retrieves the current authenticated user's profile information.
+        /// </summary>
+        /// <returns>Returns the current user's account details, or a 401 Unauthorized response when no user is authenticated.</returns>
         [Authorize]
         [HttpGet("me")]
         public async Task<IActionResult> me()
