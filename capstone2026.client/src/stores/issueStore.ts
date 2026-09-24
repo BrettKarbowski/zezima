@@ -1,41 +1,38 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import type { Issue } from '@/models/Issue'
+import type { Issue } from '../models/Issue'
 
-export const useIssueStore = defineStore('issues', () => {
-  const issues = ref<Issue[]>([])
-  const loading = ref(false)
-  const error = ref<string | null>(null)
+export const useIssueStore = defineStore('issues', {
+  state: () => ({
+    issues: [] as Issue[],
+    loading: false,
+    error: null as string | null
+  }),
 
-  async function fetchIssues() {
-    loading.value = true
-    error.value = null
+  actions: {
+    async fetchIssues() {
+      this.loading = true
+      this.error = null
 
-    try {
-      const response = await fetch('/api/issues', {
-        method: 'GET',
-        credentials: 'include'
-      })
+      try {
+        const response = await fetch('/api/issues')
 
-      if (!response.ok) {
-        throw new Error(`Failed to fetch issues: ${response.status}`)
+        if (!response.ok) {
+          throw new Error(
+            `Failed to fetch issues: ${response.status}`
+          )
+        }
+
+        this.issues = await response.json()
+      } catch (error) {
+        console.error('Error fetching issues:', error)
+
+        this.error =
+          error instanceof Error
+            ? error.message
+            : 'Failed to fetch issues'
+      } finally {
+        this.loading = false
       }
-
-      issues.value = await response.json()
-    } catch (err) {
-      error.value =
-        err instanceof Error
-          ? err.message
-          : 'Failed to fetch issues'
-    } finally {
-      loading.value = false
     }
-  }
-
-  return {
-    issues,
-    loading,
-    error,
-    fetchIssues
   }
 })
