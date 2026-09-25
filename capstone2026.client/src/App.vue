@@ -9,9 +9,16 @@
 </template>
 
 <script setup lang="ts">
+  import { onMounted } from 'vue'
+  import { useAuthStore } from '@/stores/authStore'
   import Header from './components/Header.vue'
   import Footer from './components/Footer.vue' 
 
+  const authStore = useAuthStore()
+
+  onMounted(async () => {
+    await authStore.fetchCurrentUser()
+  })
 </script>
 
 <style scoped>
