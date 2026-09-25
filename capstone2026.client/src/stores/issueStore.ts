@@ -14,7 +14,7 @@ export const useIssueStore = defineStore('issues', {
       this.error = null
 
       try {
-        const response = await fetch('/api/issues')
+        const response = await fetch('http://localhost:5000/api/issues')
 
         if (!response.ok) {
           throw new Error(
