@@ -3,6 +3,8 @@ import { createRouter, createWebHistory } from 'vue-router';
 import Home from '../views/Home.vue';
 import Board from '../views/Board.vue';
 import Backlog from '../views/Backlog.vue';
+import Login from '../views/Login.vue';
+import Register from '../views/Register.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -22,6 +24,16 @@ const router = createRouter({
       path: '/backlog',
       name: 'Backlog',
       component: Backlog
+    },
+    {
+      path: '/login',
+      name: 'Login',
+      component: Login
+    },
+    {
+      path: '/register',
+      name: 'Register',
+      component: Register
     },
   ]
 
