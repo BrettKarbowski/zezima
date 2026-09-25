@@ -1,53 +1,53 @@
 <template>
   <main class="auth-page">
     <section class="auth-card">
+
       <h1>Create Account</h1>
       <p class="auth-subtitle">Create your Zezima account</p>
 
       <form @submit.prevent="handleRegister">
-        <div class="form-group">
+
           <label for="username">Username</label>
           <input id="username"
                  v-model="username"
                  type="text"
                  autocomplete="username"
+                 placeholder="Enter username"
                  required />
-        </div>
 
-        <div class="form-group">
           <label for="email">Email</label>
           <input id="email"
                  v-model="email"
                  type="email"
                  autocomplete="email"
+                 placeholder="Enter email"
                  required />
-        </div>
 
-        <div class="form-group">
           <label for="password">Password</label>
           <input id="password"
                  v-model="password"
                  type="password"
                  autocomplete="new-password"
+                 placeholder="Enter password"
                  required />
-        </div>
 
-        <div class="form-group">
           <label for="confirmPassword">Confirm Password</label>
           <input id="confirmPassword"
                  v-model="confirmPassword"
                  type="password"
                  autocomplete="new-password"
+                 placeholder="Enter password"
                  required />
-        </div>
 
         <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
-        <button type="submit"
-                class="auth-button"
-                :disabled="authStore.loading">
-          {{ authStore.loading ? 'Creating Account...' : 'Register' }}
-        </button>
+        <div class="form-actions">
+          <button type="submit"
+                  class="auth-button save-btn"
+                  :disabled="authStore.loading">
+            {{ authStore.loading ? 'Creating Account...' : 'Register' }}
+          </button>
+        </div>
       </form>
 
       <p class="auth-footer">Already have an account?
@@ -61,6 +61,7 @@
   import { ref } from 'vue'
   import { useRouter, RouterLink } from 'vue-router'
   import { useAuthStore } from '@/stores/authStore'
+  import '@/assets/auth.css'
 
   const router = useRouter()
   const authStore = useAuthStore()

@@ -40,7 +40,7 @@
 
   async function handleLogout() {
     await authStore.logout()
-    await router.push('')
+    await router.push('/')
   }
 </script>
 
