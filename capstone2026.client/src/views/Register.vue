@@ -36,7 +36,7 @@
                  v-model="confirmPassword"
                  type="password"
                  autocomplete="new-password"
-                 placeholder="Enter password"
+                 placeholder="Re-Enter password"
                  required />
 
         <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
