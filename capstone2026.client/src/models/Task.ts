@@ -1,18 +1,18 @@
-import type { IssueAssignment } from './IssueAssignment'
+import type { TaskAssignment } from './TaskAssignment'
 
-export interface Issue {
-  issueId: number
+export interface Task {
+  taskId: number
   backlogId: number
   boardId: number | null
   createdById: number
 
+  title: string
   description: string
 
-  issueDetails: {
-    title?: string
+  taskDetails: {
     status?: string
     priority?: string
-    issueType?: string
+    taskType?: string
   } | null
 
   revisionHistory: unknown
@@ -23,5 +23,5 @@ export interface Issue {
   lastUpdatedAt: string
   isArchived: boolean
 
-  assignments: IssueAssignment[]
+  assignments: TaskAssignment[]
 }

@@ -9,34 +9,34 @@
   <main class="board" id="board">
     <TaskBoard title="To Do"
                status="todo"
-               :issues="todoIssues">
-      <IssueCard v-for="issue in todoIssues"
-                 :key="issue.issueId"
-                 :issue="issue" />
+               :tasks="todoTasks">
+      <TaskCard v-for="task in todoTasks"
+                :key="task.taskId"
+                :task="task" />
     </TaskBoard>
 
     <TaskBoard title="In Progress"
                status="inprogress"
-               :issues="inProgressIssues">
-      <IssueCard v-for="issue in inProgressIssues"
-                 :key="issue.issueId"
-                 :issue="issue" />
+               :tasks="inProgressTasks">
+      <TaskCard v-for="task in inProgressTasks"
+                 :key="task.taskId"
+                 :task="task" />
     </TaskBoard>
 
     <TaskBoard title="In Review"
                status="review"
-               :issues="reviewIssues">
-      <IssueCard v-for="issue in reviewIssues"
-                 :key="issue.issueId"
-                 :issue="issue" />
+               :tasks="reviewTasks">
+      <TaskCard v-for="task in reviewTasks"
+                 :key="task.taskId"
+                 :task="task" />
     </TaskBoard>
 
     <TaskBoard title="Done"
            status="done"
-           :issues="doneIssues">
-      <IssueCard v-for="issue in doneIssues"
-                 :key="issue.issueId"
-                 :issue="issue" />
+           :tasks="doneTasks">
+      <TaskCard v-for="task in doneTasks"
+                 :key="task.taskId"
+                 :task="task" />
     </TaskBoard>
   </main>
 
@@ -52,27 +52,27 @@
   import { ref, computed, onMounted } from 'vue'
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
   import TaskBoard from '@/components/tasks/TaskBoard.vue'
-  import IssueCard from '@/components/tasks/IssueCard.vue'
-  import { useIssueStore } from '@/stores/issueStore'
+  import TaskCard from '@/components/tasks/TaskCard.vue'
+  import { useTaskStore } from '@/stores/taskStore'
 
-  const issueStore = useIssueStore()
+  const taskStore = useTaskStore()
 
   const isAddTaskVisible = ref(false)
 
-  const todoIssues = computed(() =>
-    issueStore.issues.filter(issue => issue.status === "toDo")
+  const todoTasks = computed(() =>
+    taskStore.tasks.filter(task => task.taskDetails?.status === "toDo")
   )
 
-  const inProgressIssues = computed(() =>
-    issueStore.issues.filter(issue => issue.status === "inProgress")
+  const inProgressTasks = computed(() =>
+    taskStore.tasks.filter(task => task.taskDetails?.status === "inProgress")
   )
 
-  const reviewIssues = computed(() =>
-    issueStore.issues.filter(issue => issue.status === "review")
+  const reviewTasks = computed(() =>
+    taskStore.tasks.filter(task => task.taskDetails?.status === "review")
   )
 
-  const doneIssues = computed(() =>
-    issueStore.issues.filter(issue => issue.status === "done")
+  const doneTasks = computed(() =>
+    taskStore.tasks.filter(task => task.taskDetails?.status === "done")
   )
 
   function showAddTask() {
@@ -89,7 +89,7 @@
   }
 
   onMounted(() => {
-    issueStore.fetchIssues()
+    taskStore.fetchTasks()
   })
 </script>
 

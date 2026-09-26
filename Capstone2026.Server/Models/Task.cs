@@ -2,14 +2,15 @@
 
 namespace Capstone2026.Server.Models
 {
-    public class Issue
+    public class Task
     {
-        public int IssueId { get; set; }
+        public int TaskId { get; set; }
         public int BacklogId { get; set; }
         public int? BoardId { get; set; }
         public int CreatedById { get; set; }
+        public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
-        public JsonDocument? IssueDetails { get; set; }
+        public JsonDocument? TaskDetails { get; set; }
         public JsonDocument? RevisionHistory { get; set; }
         public JsonDocument? Attachments { get; set; }
         public JsonDocument? Comments { get; set; }
@@ -21,6 +22,6 @@ namespace Capstone2026.Server.Models
         public Backlog Backlog { get; set; } = null!;
         public Board? Board { get; set; } = null!;
         public User CreatedBy { get; set; } = null!;
-        public ICollection<IssueAssignment> Assignments { get; set; } = new List<IssueAssignment>();
+        public ICollection<TaskAssignment> Assignments { get; set; } = new List<TaskAssignment>();
     }
 }

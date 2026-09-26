@@ -1,5 +1,5 @@
-export interface IssueAssignment {
-  issueId: number
+export interface TaskAssignment {
+  taskId: number
   userId: number
   user: {
     userId: number,

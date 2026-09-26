@@ -7,27 +7,27 @@ namespace Capstone2026.Server.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class IssuesController : ControllerBase
+    public class TasksController : ControllerBase
     {
         private readonly AppDbContext _context;
 
-        public IssuesController(AppDbContext context)
+        public TasksController(AppDbContext context)
         {
             _context = context;
         }
 
-        // GET: /issues
+        // GET: /api/tasks
         [HttpGet]
-        public async Task<IActionResult> GetIssues()
+        public async Task<IActionResult> GetTasks()
         {
-            // Logic to retrieve all issues from the database or any data source
-            var issues = await _context.Issues
-                .Include(issue => issue.Assignments)
+            // Logic to retrieve all tasks from the database or any data source
+            var tasks = await _context.Tasks
+                .Include(task => task.Assignments)
                     .ThenInclude(assignment => assignment.User)
-                .OrderBy(issue => issue.IssueId)
+                .OrderBy(task => task.TaskId)
                 .ToListAsync();
 
-            return Ok(issues);
+            return Ok(tasks);
         }
     }
 }

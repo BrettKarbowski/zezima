@@ -18,9 +18,9 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
 
     public DbSet<Board> Boards => Set<Board>();
 
-    public DbSet<Issue> Issues => Set<Issue>();
+    public DbSet<Models.Task> Tasks => Set<Models.Task>();
 
-    public DbSet<IssueAssignment> IssueAssignments => Set<IssueAssignment>();
+    public DbSet<TaskAssignment> TaskAssignments => Set<TaskAssignment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -136,10 +136,14 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
                 .HasDefaultValue(false);
         });
 
-        // Issue
-        modelBuilder.Entity<Issue>(entity =>
+        // Task
+        modelBuilder.Entity<Models.Task>(entity =>
         {
-            entity.HasKey(e => e.IssueId);
+            entity.HasKey(e => e.TaskId);
+
+            entity.Property(e => e.Title)
+                .IsRequired()
+                .HasMaxLength(200);
 
             entity.Property(e => e.Description)
                 .IsRequired()
@@ -149,27 +153,27 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
                 .IsRequired()
                 .HasDefaultValue(false);
 
-            // Flexible issue information, mainly including IssueType, Status, and Priority.
+            // Flexible task information, mainly including TaskType, Status, and Priority.
             //
             // Example:
             //
             // {
-            //     "issueType": "Bug",
+            //     "taskType": "Bug",
             //     "status": "InProgress",
             //     "priority": "High"
             // }
-            entity.Property(e => e.IssueDetails)
+            entity.Property(e => e.TaskDetails)
                 .HasColumnType("jsonb");
 
-            // Historical revisions of the issue, stored as JSON.
+            // Historical revisions of the task, stored as JSON.
             entity.Property(e => e.RevisionHistory)
                 .HasColumnType("jsonb");
 
-            // Attachments belong entirely to the issue, and are stored as JSON.
+            // Attachments belong entirely to the task, and are stored as JSON.
             entity.Property(e => e.Attachments)
                 .HasColumnType("jsonb");
 
-            // Comments will only be visible from the issue itself.
+            // Comments will only be visible from the task itself.
             entity.Property(e => e.Comments)
                 .HasColumnType("jsonb");
 
@@ -179,44 +183,44 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
             entity.Property(e => e.LastUpdatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-            // Issue to Board
+            // Task to Board
             entity.HasOne(e => e.Board)
-                .WithMany(e => e.Issues)
+                .WithMany(e => e.Tasks)
                 .HasForeignKey(e => e.BoardId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // Issue to Backlog, used as the default access point for issues on a project
+            // Task to Backlog, used as the default access point for tasks on a project
             entity.HasOne(e => e.Backlog)
-                .WithMany(e => e.Issues)
+                .WithMany(e => e.Tasks)
                 .HasForeignKey(e => e.BacklogId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Issue to CreatedBy (User) - used for tracking data
+            // Task to CreatedBy (User) - used for tracking data
             entity.HasOne(e => e.CreatedBy)
-                .WithMany(e => e.CreatedIssues)
+                .WithMany(e => e.CreatedTasks)
                 .HasForeignKey(e => e.CreatedById)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // Issue Assignment - joining table for keeping track of users assigned to specific issues
-        modelBuilder.Entity<IssueAssignment>(entity =>
+        // Task Assignment - joining table for keeping track of users assigned to specific tasks
+        modelBuilder.Entity<TaskAssignment>(entity =>
         {
-            // An issue/user pair can only exist once.
+            // A task/user pair can only exist once.
             entity.HasKey(e => new
             {
-                e.IssueId,
+                e.TaskId,
                 e.UserId
             });
 
-            // Issue to Assignment
-            entity.HasOne(e => e.Issue)
+            // Task to Assignment
+            entity.HasOne(e => e.Task)
                 .WithMany(e => e.Assignments)
-                .HasForeignKey(e => e.IssueId)
+                .HasForeignKey(e => e.TaskId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             // User to Assignment
             entity.HasOne(e => e.User)
-                .WithMany(e => e.IssueAssignments)
+                .WithMany(e => e.TaskAssignments)
                 .HasForeignKey(e => e.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });

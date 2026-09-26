@@ -1,35 +1,35 @@
 import { defineStore } from 'pinia'
-import type { Issue } from '../models/Issue'
+import type { Task } from '../models/Task'
 
-export const useIssueStore = defineStore('issues', {
+export const useTaskStore = defineStore('tasks', {
   state: () => ({
-    issues: [] as Issue[],
+    tasks: [] as Task[],
     loading: false,
     error: null as string | null
   }),
 
   actions: {
-    async fetchIssues() {
+    async fetchTasks() {
       this.loading = true
       this.error = null
 
       try {
-        const response = await fetch('http://localhost:5000/api/issues')
+        const response = await fetch('/api/tasks')
 
         if (!response.ok) {
           throw new Error(
-            `Failed to fetch issues: ${response.status}`
+            `Failed to fetch tasks: ${response.status}`
           )
         }
 
-        this.issues = await response.json()
+        this.tasks = await response.json()
       } catch (error) {
-        console.error('Error fetching issues:', error)
+        console.error('Error fetching tasks:', error)
 
         this.error =
           error instanceof Error
             ? error.message
-            : 'Failed to fetch issues'
+            : 'Failed to fetch tasks'
       } finally {
         this.loading = false
       }

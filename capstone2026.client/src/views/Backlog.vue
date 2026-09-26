@@ -15,56 +15,56 @@
       <div>
         <h2>Backlog</h2>
         <p>
-          {{ issueStore.issues.length }}
-          {{ issueStore.issues.length === 1 ? 'issue' : 'issues' }}
+          {{ taskStore.tasks.length }}
+          {{ taskStore.tasks.length === 1 ? 'task' : 'tasks' }}
         </p>
       </div>
     </section>
 
-    <section class="issue-list">
+    <section class="task-list">
       <div
-        v-for="issue in paginatedIssues"
-        :key="issue.issueId"
+        v-for="task in paginatedTasks"
+        :key="task.taskId"
         class="backlog-item">
-        <div class="issue-main">
-          <div class="issue-id">
-            #{{ issue.issueId }}
+        <div class="task-main">
+          <div class="task-id">
+            #{{ task.taskId }}
           </div>
 
-          <div class="issue-content">
-            <div class="issue-title">
-              {{ issue.title }}
+          <div class="task-content">
+            <div class="task-title">
+              {{ task.title }}
             </div>
 
-            <div
-              v-if="issue.description"
-              class="issue-description">
-              {{ issue.description }}
+            <div>
+              v-if="task.taskDetails?.description"
+              class="task-description">
+              {{ task.taskDetails?.description }}
             </div>
 
-            <div class="issue-footer">
+            <div class="task-footer">
               <span
-                v-if="issue.status"
-                class="issue-status">
+                v-if="task.status"
+                class="task-status">
                 <span class="status-dot"></span>
-                {{ formatStatus(issue.status) }}
+                {{ formatStatus(task.taskDetails?.status) }}
               </span>
 
               <span
-                v-if="issue.priority"
-                class="issue-priority">
-                {{ formatPriority(issue.priority) }}
+                v-if="task.priority"
+                class="task-priority">
+                {{ formatPriority(task.taskDetails?.priority) }}
               </span>
             </div>
           </div>
         </div>
 
-        <div class="issue-meta">
+        <div class="task-meta">
           <div class="assignees">
             <template
-              v-if="issue.assignments?.length">
+              v-if="task.assignments?.length">
               <v-tooltip
-                v-for="user in issue.assignments.slice(0, 3)"
+                v-for="user in task.assignments.slice(0, 3)"
                 :key="user.userId"
                 :text="user.username">
                 <template #activator="{ props }">
@@ -77,9 +77,9 @@
               </v-tooltip>
 
               <span
-                v-if="issue.assignments.length > 3"
+                v-if="task.assignments.length > 3"
                 class="more-assignees">
-                +{{ issue.assignments.length - 3 }}
+                +{{ task.assignments.length - 3 }}
               </span>
             </template>
 
@@ -91,14 +91,14 @@
           </div>
 
           <div class="updated-date">
-            {{ formatDate(issue.lastUpdatedAt) }}
+            {{ formatDate(task.lastUpdatedAt) }}
           </div>
 
         </div>
       </div>
 
       <div
-        v-if="issueStore.issues.length === 0"
+        v-if="taskStore.tasks.length === 0"
         class="empty-state">
         <v-icon
           icon="mdi-clipboard-text-outline"
@@ -107,7 +107,7 @@
         <h2>Backlog is empty</h2>
 
         <p>
-          Issues added to this project will appear here.
+          Tasks added to this project will appear here.
         </p>
       </div>
 
@@ -136,9 +136,9 @@
 <script setup lang="ts">
   import { ref, computed, onMounted } from 'vue'
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
-  import { useIssueStore } from '@/stores/issueStore'
+  import { useTaskStore } from '@/stores/taskStore'
 
-  const issueStore = useIssueStore()
+  const taskStore = useTaskStore()
 
   const isAddTaskVisible = ref(false)
 
@@ -147,13 +147,13 @@
   const itemsPerPage = 10
 
   const pageCount = computed(() =>
-    Math.ceil(issueStore.issues.length / itemsPerPage)
+    Math.ceil(taskStore.tasks.length / itemsPerPage)
   )
 
-  const paginatedIssues = computed(() => {
+  const paginatedTasks = computed(() => {
     const start = (page.value - 1) * itemsPerPage
 
-    return issueStore.issues.slice(
+    return taskStore.tasks.slice(
       start,
       start + itemsPerPage
     )
@@ -214,7 +214,7 @@
   }
 
   onMounted(() => {
-    issueStore.fetchIssues()
+    taskStore.fetchTasks()
   })
 </script>
 
@@ -287,7 +287,7 @@
   margin: 4px 0 0;
 }
 
-.issue-list {
+.task-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -315,14 +315,14 @@
   border-color: #51487e;
 }
 
-.issue-main {
+.task-main {
   display: flex;
   align-items: flex-start;
   min-width: 0;
   flex: 1;
 }
 
-.issue-id {
+.task-id {
   width: 65px;
   flex-shrink: 0;
 
@@ -331,11 +331,11 @@
   padding-top: 2px;
 }
 
-.issue-content {
+.task-content {
   min-width: 0;
 }
 
-.issue-title {
+.task-title {
   color: #eef1f8;
   font-size: 14.5px;
   font-weight: 600;
@@ -346,7 +346,7 @@
   white-space: nowrap;
 }
 
-.issue-description {
+.task-description {
   color: #9aa4c2;
   font-size: 12.5px;
   margin-bottom: 9px;
@@ -358,14 +358,14 @@
   white-space: nowrap;
 }
 
-.issue-footer {
+.task-footer {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.issue-status,
-.issue-priority {
+.task-status,
+.task-priority {
   display: inline-flex;
   align-items: center;
 
@@ -386,7 +386,7 @@
   margin-right: 6px;
 }
 
-.issue-meta {
+.task-meta {
   display: flex;
   align-items: center;
   gap: 20px;
@@ -507,11 +507,11 @@
     padding: 14px;
   }
 
-  .issue-id {
+  .task-id {
     width: 45px;
   }
 
-  .issue-description {
+  .task-description {
     display: none;
   }
 
@@ -519,7 +519,7 @@
     display: none;
   }
 
-  .issue-meta {
+  .task-meta {
     gap: 0;
   }
 }
