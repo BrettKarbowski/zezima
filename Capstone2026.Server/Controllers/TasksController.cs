@@ -269,5 +269,29 @@ namespace Capstone2026.Server.Controllers
                 })
             });
         }
+
+        // DELETE: /api/tasks/:taskId
+        [HttpDelete("{taskId:int}")]
+        public async Task<IActionResult> DeleteTask(int taskId)
+        {
+            var task = await _context.Tasks
+                .Include(t => t.Assignments)
+                .FirstOrDefaultAsync(t => t.TaskId == taskId);
+
+            if (task == null)
+            {
+                return NotFound(new
+                {
+                    message = "Task not found."
+                });
+            }
+
+            _context.TaskAssignments.RemoveRange(task.Assignments);
+            _context.Tasks.Remove(task);
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
     }
 }

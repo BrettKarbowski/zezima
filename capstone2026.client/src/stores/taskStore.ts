@@ -140,6 +140,40 @@ export const useTaskStore = defineStore('tasks', {
       } finally {
         this.loading = false
       }
+    },
+    async deleteTask(taskId: number) {
+      this.loading = true
+      this.error = null
+
+      try {
+        const response = await fetch(`/api/tasks/${taskId}`, {
+          method: 'DELETE',
+          credentials: 'include'
+        })
+
+        if (!response.ok) {
+          const errorText = await response.text()
+
+          throw new Error(
+            `Failed to delete task: ${response.status} - ${errorText}`
+          )
+        }
+
+        this.tasks = this.tasks.filter(
+          task => task.taskId !== taskId
+        )
+      } catch (error) {
+        console.error('Error deleting task:', error)
+
+        this.error =
+          error instanceof Error
+            ? error.message
+            : 'Failed to delete task'
+
+        throw error
+      } finally {
+        this.loading = false
+      }
     }
   }
 })

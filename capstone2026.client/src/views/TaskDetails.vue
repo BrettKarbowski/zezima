@@ -35,6 +35,14 @@
             Save
           </v-btn>
 
+          <v-btn v-if="!isEditing"
+                 color="error"
+                 variant="outlined"
+                 prepend-icon="mdi-delete"
+                 @click="deleteTask">
+            Delete
+          </v-btn>
+
         </div>
 
       </div>
@@ -477,6 +485,28 @@
       }
     } finally {
       loading.value = false
+    }
+  }
+
+  async function deleteTask() {
+    if (!task.value) {
+      return
+    }
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${task.value.title}"?`
+    )
+
+    if (!confirmed) {
+      return
+    }
+
+    try {
+      await taskStore.deleteTask(task.value.taskId)
+
+      router.push('/backlog')
+    } catch (error) {
+      console.error('Failed to delete task:', error)
     }
   }
 
