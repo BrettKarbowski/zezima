@@ -12,6 +12,7 @@
         </v-btn>
 
         <div class="task-header-actions">
+
           <v-btn v-if="!isEditing"
                  variant="outlined"
                  prepend-icon="mdi-pencil"
@@ -28,9 +29,12 @@
           <v-btn v-if="isEditing"
                  color="primary"
                  prepend-icon="mdi-content-save"
+                 :loading="saving"
+                 :disabled="saving"
                  @click="saveTask">
             Save
           </v-btn>
+
         </div>
 
       </div>
@@ -41,11 +45,13 @@
       <!-- Loading -->
       <div v-if="loading"
            class="loading-state">
+
         <v-progress-circular indeterminate
                              color="primary"
                              size="40" />
 
         <p>Loading task...</p>
+
       </div>
 
       <!-- Task -->
@@ -126,151 +132,6 @@
 
             </section>
 
-            <!-- Attachments -->
-            <section class="task-section">
-
-              <div class="section-heading">
-                <h2>Attachments</h2>
-
-                <v-btn variant="outlined"
-                       size="small"
-                       prepend-icon="mdi-paperclip"
-                       @click="triggerFileInput">
-                  Attach
-                </v-btn>
-
-                <input ref="fileInput"
-                       type="file"
-                       hidden
-                       multiple
-                       @change="handleFiles" />
-              </div>
-
-              <div v-if="attachments.length"
-                   class="attachments">
-
-                <div v-for="attachment in attachments"
-                     :key="attachment.attachmentId"
-                     class="attachment">
-
-                  <v-icon icon="mdi-file-outline"
-                          size="24" />
-
-                  <div class="attachment-info">
-
-                    <div class="attachment-name">
-                      {{ attachment.fileName }}
-                    </div>
-
-                    <div class="attachment-meta">
-                      {{ formatFileSize(attachment.fileSize) }}
-                    </div>
-
-                  </div>
-
-                  <v-btn icon="mdi-delete-outline"
-                         variant="text"
-                         size="small"
-                         @click="removeAttachment(attachment.attachmentId)" />
-
-                </div>
-
-              </div>
-
-              <div v-else
-                   class="empty-box">
-
-                <v-icon icon="mdi-paperclip"
-                        size="32" />
-
-                <p>No attachments</p>
-
-                <span>
-                  Attach files related to this task.
-                </span>
-
-              </div>
-
-            </section>
-
-            <!-- Comments -->
-            <section class="task-section">
-
-              <div class="section-heading">
-                <h2>
-                  Comments
-                  <span class="comment-count">
-                    {{ comments.length }}
-                  </span>
-                </h2>
-              </div>
-
-              <!-- Existing comments -->
-              <div v-if="comments.length"
-                   class="comments">
-
-                <div v-for="comment in rootComments"
-                     :key="comment.commentId">
-
-                  <CommentItem :comment="comment"
-                               :comments="comments"
-                               @reply="startReply" />
-
-                </div>
-
-              </div>
-
-              <div v-else
-                   class="empty-box">
-
-                <v-icon icon="mdi-comment-outline"
-                        size="32" />
-
-                <p>No comments yet</p>
-
-                <span>
-                  Start the conversation about this task.
-                </span>
-
-              </div>
-
-              <!-- Comment editor -->
-              <div class="comment-editor">
-
-                <v-textarea v-model="newComment"
-                            placeholder="Leave a comment..."
-                            variant="outlined"
-                            rows="4"
-                            auto-grow
-                            hide-details />
-
-                <div class="comment-actions">
-
-                  <span v-if="replyingTo">
-                    Replying to comment
-                  </span>
-
-                  <v-btn v-if="replyingTo"
-                         variant="text"
-                         size="small"
-                         @click="cancelReply">
-                    Cancel reply
-                  </v-btn>
-
-                  <v-spacer />
-
-                  <v-btn color="primary"
-                         :disabled="!newComment.trim()"
-                         @click="addComment">
-                    {{ replyingTo ? 'Reply' : 'Comment' }}
-                  </v-btn>
-
-                </div>
-
-              </div>
-
-            </section>
-
           </v-col>
 
           <!-- Sidebar -->
@@ -292,7 +153,8 @@
                           item-value="value"
                           variant="outlined"
                           density="comfortable"
-                          hide-details />
+                          hide-details
+                          :disabled="!isEditing" />
 
               </div>
 
@@ -309,7 +171,8 @@
                           item-value="value"
                           variant="outlined"
                           density="comfortable"
-                          hide-details />
+                          hide-details
+                          :disabled="!isEditing" />
 
               </div>
 
@@ -326,8 +189,8 @@
                           item-value="value"
                           variant="outlined"
                           density="comfortable"
-                          hide-details />
-
+                          hide-details
+                          :disabled="!isEditing" />
               </div>
 
               <!-- Creator -->
@@ -426,14 +289,13 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useTaskStore } from '@/stores/taskStore'
   import type { Task } from '@/models/Task'
-  import type { TaskComment } from '@/models/TaskComment'
-  import type { TaskAttachment } from '@/models/TaskAttachment'
 
   const route = useRoute()
   const router = useRouter()
   const taskStore = useTaskStore()
 
   const loading = ref(true)
+  const saving = ref(false)
 
   const task = ref<Task | null>(null)
 
@@ -444,16 +306,6 @@
   const editStatus = ref('')
   const editPriority = ref('')
   const editTaskType = ref('')
-
-  const newComment = ref('')
-
-  const replyingTo = ref<string | null>(null)
-
-  const fileInput = ref<HTMLInputElement | null>(null)
-
-  const attachments = ref<TaskAttachment[]>([])
-
-  const comments = ref<TaskComment[]>([])
 
   const statusOptions = [
     { label: 'To Do', value: 'toDo' },
@@ -478,19 +330,15 @@
     return `User #${task.value?.createdById ?? ''}`
   })
 
-  const rootComments = computed(() => {
-    return comments.value.filter(
-      comment => comment.parentCommentId === null
-    )
-  })
-
   function startEditing() {
     if (!task.value) {
       return
     }
 
     editTitle.value = task.value.title
-    editDescription.value = task.value.description
+
+    editDescription.value =
+      task.value.description
 
     editStatus.value =
       task.value.taskDetails?.status ?? 'toDo'
@@ -505,6 +353,24 @@
   }
 
   function cancelEditing() {
+    if (!task.value) {
+      return
+    }
+
+    editTitle.value = task.value.title
+
+    editDescription.value =
+      task.value.description
+
+    editStatus.value =
+      task.value.taskDetails?.status ?? 'toDo'
+
+    editPriority.value =
+      task.value.taskDetails?.priority ?? 'low'
+
+    editTaskType.value =
+      task.value.taskDetails?.taskType ?? 'task'
+
     isEditing.value = false
   }
 
@@ -513,100 +379,42 @@
       return
     }
 
-    /*
-     * API update endpoint will go here.
-     *
-     * For now we update the local task so the editor works
-     * without requiring the update endpoint.
-     */
+    try {
+      saving.value = true
 
-    task.value.title = editTitle.value
-    task.value.description = editDescription.value
+      const updatedTask = await taskStore.updateTask(
+        task.value.taskId,
+        {
+          title: editTitle.value,
 
-    task.value.taskDetails = {
-      status: editStatus.value,
-      priority: editPriority.value,
-      taskType: editTaskType.value
-    }
+          description: editDescription.value,
 
-    isEditing.value = false
-  }
+          boardId: task.value.boardId,
 
-  function triggerFileInput() {
-    fileInput.value?.click()
-  }
+          taskDetails: {
+            status: editStatus.value,
+            priority: editPriority.value,
+            taskType: editTaskType.value
+          },
 
-  function handleFiles(event: Event) {
-    const input = event.target as HTMLInputElement
-
-    if (!input.files) {
-      return
-    }
-
-    /*
-     * These are only stored locally for now.
-     * The actual upload endpoint can replace this later.
-     */
-
-    for (const file of input.files) {
-
-      attachments.value.push({
-        attachmentId: crypto.randomUUID(),
-        fileName: file.name,
-        fileUrl: URL.createObjectURL(file),
-        contentType: file.type,
-        fileSize: file.size,
-        uploadedById: task.value?.createdById ?? 0,
-        uploadedAt: new Date().toISOString()
-      })
-    }
-
-    input.value = ''
-  }
-
-  function removeAttachment(id: string) {
-    const attachment = attachments.value.find(
-      attachment => attachment.attachmentId === id
-    )
-
-    if (attachment?.fileUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(attachment.fileUrl)
-    }
-
-    attachments.value =
-      attachments.value.filter(
-        attachment => attachment.attachmentId !== id
+          assigneeIds: task.value.assignments.map(
+            assignment => assignment.userId
+          )
+        }
       )
-  }
 
-  function startReply(commentId: string) {
-    replyingTo.value = commentId
-  }
+      task.value = updatedTask
 
-  function cancelReply() {
-    replyingTo.value = null
-  }
+      isEditing.value = false
 
-  function addComment() {
-    const content = newComment.value.trim()
-
-    if (!content || !task.value) {
-      return
+    } catch (error) {
+      console.error(
+        'Failed to save task:',
+        error
+      )
+    } finally {
+      saving.value = false
     }
-
-    const comment: TaskComment = {
-      commentId: crypto.randomUUID(),
-      userId: task.value.createdById,
-      username: creatorName.value,
-      content,
-      parentCommentId: replyingTo.value,
-      createdAt: new Date().toISOString()
-    }
-
-    comments.value.push(comment)
-
-    newComment.value = ''
-    replyingTo.value = null
   }
 
   function formatDate(date: string) {
@@ -615,18 +423,6 @@
     }
 
     return new Date(date).toLocaleDateString()
-  }
-
-  function formatFileSize(size: number) {
-    if (size < 1024) {
-      return `${size} B`
-    }
-
-    if (size < 1024 * 1024) {
-      return `${(size / 1024).toFixed(1)} KB`
-    }
-
-    return `${(size / (1024 * 1024)).toFixed(1)} MB`
   }
 
   function getInitials(username: string) {
@@ -661,26 +457,31 @@
           item => item.taskId === taskId
         ) ?? null
 
-      /*
-       * Once the API returns JSONB comments and attachments,
-       * initialize them here.
-       */
+      if (task.value) {
+        editTitle.value = task.value.title
+        editDescription.value = task.value.description
 
-      if (task.value?.comments) {
-        comments.value = task.value.comments as TaskComment[]
+        editStatus.value =
+          task.value.taskDetails?.status ?? 'toDo'
+
+        editPriority.value =
+          task.value.taskDetails?.priority ?? 'low'
+
+        editTaskType.value =
+          task.value.taskDetails?.taskType ?? 'task'
+
+        editAssigneeIds.value =
+          task.value.assignments?.map(
+            assignment => assignment.userId
+          ) ?? []
       }
-
-      if (task.value?.attachments) {
-        attachments.value =
-          task.value.attachments as TaskAttachment[]
-      }
-
     } finally {
       loading.value = false
     }
   }
 
   onMounted(loadTask)
+
 </script>
 
 <style scoped>
@@ -768,12 +569,6 @@
       font-weight: 600;
     }
 
-  .comment-count {
-    color: #697493;
-    font-size: 13px;
-    font-weight: 400;
-  }
-
   .description-content {
     color: #c2c9dc;
     font-size: 14px;
@@ -787,85 +582,6 @@
 
   .empty-text {
     color: #697493;
-  }
-
-  .empty-box {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 150px;
-    border: 1px dashed #384361;
-    border-radius: 8px;
-    color: #697493;
-    text-align: center;
-  }
-
-    .empty-box p {
-      margin: 8px 0 2px;
-      color: #9aa4c2;
-      font-size: 14px;
-    }
-
-    .empty-box span {
-      font-size: 12px;
-    }
-
-  .attachments {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .attachment {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    background: #1a2136;
-    border: 1px solid #2e3856;
-    border-radius: 8px;
-  }
-
-  .attachment-info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .attachment-name {
-    color: #eef1f8;
-    font-size: 13px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .attachment-meta {
-    margin-top: 3px;
-    color: #697493;
-    font-size: 11px;
-  }
-
-  .comments {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .comment-editor {
-    margin-top: 18px;
-    padding: 14px;
-    background: #1a2136;
-    border: 1px solid #2e3856;
-    border-radius: 8px;
-  }
-
-  .comment-actions {
-    display: flex;
-    align-items: center;
-    margin-top: 10px;
-    color: #697493;
-    font-size: 12px;
   }
 
   .task-sidebar {

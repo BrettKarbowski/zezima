@@ -81,6 +81,65 @@ export const useTaskStore = defineStore('tasks', {
       } finally {
         this.loading = false
       }
+    },
+    async updateTask(
+      taskId: number,
+      task: {
+        title: string
+        description: string
+        boardId?: number | null
+        taskDetails?: {
+          status?: string
+          priority?: string
+          taskType?: string
+        } | null
+        assigneeIds?: number[]
+      }
+    ) {
+      this.loading = true
+      this.error = null
+
+      try {
+        const response = await fetch(`/api/tasks/${taskId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include',
+          body: JSON.stringify(task)
+        })
+
+        if (!response.ok) {
+          const errorText = await response.text()
+
+          throw new Error(
+            `Failed to update task: ${response.status} - ${errorText}`
+          )
+        }
+
+        const updatedTask = await response.json()
+
+        const index = this.tasks.findIndex(
+          task => task.taskId === taskId
+        )
+
+        if (index !== -1) {
+          this.tasks[index] = updatedTask
+        }
+
+        return updatedTask
+      } catch (error) {
+        console.error('Error updating task:', error)
+
+        this.error =
+          error instanceof Error
+            ? error.message
+            : 'Failed to update task'
+
+        throw error
+      } finally {
+        this.loading = false
+      }
     }
   }
 })
