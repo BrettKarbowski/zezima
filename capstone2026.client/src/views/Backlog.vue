@@ -36,22 +36,22 @@
               {{ task.title }}
             </div>
 
-            <div>
-              v-if="task.taskDetails?.description"
+            <div
+              v-if="task.description"
               class="task-description">
-              {{ task.taskDetails?.description }}
+              {{ task.description }}
             </div>
 
             <div class="task-footer">
               <span
-                v-if="task.status"
+                v-if="task.taskDetails?.status"
                 class="task-status">
                 <span class="status-dot"></span>
                 {{ formatStatus(task.taskDetails?.status) }}
               </span>
 
               <span
-                v-if="task.priority"
+                v-if="task.taskDetails?.priority"
                 class="task-priority">
                 {{ formatPriority(task.taskDetails?.priority) }}
               </span>
@@ -167,8 +167,19 @@
     isAddTaskVisible.value = false
   }
 
-  function addNewTask() {
-    closeAddTaskForm()
+  async function addNewTask(task: {
+    title: string
+    description: string
+    taskDetails: {
+      priority: string
+    }
+  }) {
+    try {
+      await taskStore.createTask(task)
+      closeAddTaskForm()
+    } catch (error) {
+      console.error('Failed to create task:', error)
+    }
   }
 
   function formatStatus(status: string) {

@@ -15,9 +15,9 @@ export interface Task {
     taskType?: string
   } | null
 
-  revisionHistory: unknown
-  comments: unknown
-  attachments: unknown
+  revisionHistory?: unknown 
+  comments?: unknown
+  attachments?: unknown
 
   createdAt: string
   lastUpdatedAt: string

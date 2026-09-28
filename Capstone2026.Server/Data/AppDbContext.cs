@@ -97,6 +97,8 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
         // Backlog
         modelBuilder.Entity<Backlog>(entity =>
         {
+            entity.ToTable("Backlogs");
+
             entity.HasKey(e => e.BacklogId);
 
             entity.HasOne(e => e.Project)

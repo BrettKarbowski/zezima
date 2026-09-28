@@ -39,7 +39,7 @@ namespace Capstone2026.Server.Migrations
                     b.HasIndex("ProjectId")
                         .IsUnique();
 
-                    b.ToTable("Backlog");
+                    b.ToTable("Backlogs", (string)null);
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.Board", b =>

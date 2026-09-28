@@ -2,29 +2,55 @@
   <div class="modal-overlay" id="modalOverlay">
     <div class="modal">
       <h3 id="modalTitle">Add New Task</h3>
+
       <label for="taskTitle">Title</label>
-      <input type="text" id="taskTitle" placeholder="Enter task title" maxlength="60" />
+      <input type="text" v-model="title" id="taskTitle" placeholder="Enter task title" maxlength="60" />
 
       <label for="taskDescription">Description</label>
-      <textarea id="taskDescription" placeholder="Add more details..." rows="3"></textarea>
+      <textarea v-model="description" id="taskDescription" placeholder="Add more details..." rows="3"></textarea>
 
       <label for="taskPriority">Priority</label>
-      <select id="taskPriority">
+      <select v-model="priority" id="taskPriority">
         <option value="low">Low</option>
         <option value="medium">Medium</option>
         <option value="high">High</option>
       </select>
 
       <div class="modal-actions">
-        <button id="cancelTaskBtn" class="cancel-btn" @click="emit('close')">Cancel</button>
-        <button id="saveTaskBtn" class="save-btn" @click="emit('save')">Save</button>
+        <button class="cancel-btn" @click="emit('close')">Cancel</button>
+        <button class="save-btn" @click="saveTask">Save</button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-  const emit = defineEmits(['close', 'save'])
+  import { ref } from 'vue'
+
+  const emit = defineEmits<{
+    close: []
+    save: [task: {
+      title: string
+      description: string
+      taskDetails: {
+        priority: string
+      }
+    }]
+  }>()
+
+  const title = ref('')
+  const description = ref('')
+  const priority = ref('low')
+
+  function saveTask() {
+    emit('save', {
+      title: title.value,
+      description: description.value,
+      taskDetails: {
+        priority: priority.value
+      }
+    })
+  }
 </script>
 
 <style scoped>
@@ -90,26 +116,5 @@
     justify-content: flex-end;
     gap: 10px;
     margin-top: 22px;
-  }
-
-  .task-title {
-    font-size: 14.5px;
-    font-weight: 600;
-    margin-bottom: 6px;
-    padding-right: 20px;
-    word-break: break-word;
-  }
-
-  .task-description {
-    font-size: 12.5px;
-    color: #9aa4c2;
-    margin-bottom: 10px;
-    word-break: break-word;
-  }
-
-  .task-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
   }
 </style>
