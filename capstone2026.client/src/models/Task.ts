@@ -1,4 +1,6 @@
 import type { TaskAssignment } from './TaskAssignment'
+import type { TaskComment } from './TaskComment'
+import type { TaskAttachment } from './TaskAttachment'
 
 export interface Task {
   taskId: number
@@ -16,8 +18,8 @@ export interface Task {
   } | null
 
   revisionHistory?: unknown 
-  comments?: unknown
-  attachments?: unknown
+  comments?: TaskComment[]
+  attachments?: TaskAttachment[]
 
   createdAt: string
   lastUpdatedAt: string

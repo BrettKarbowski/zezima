@@ -2,7 +2,7 @@
   <section class="column">
     <div class="column-header">
       <h2>
-        <span class="dot" :class="dotClass"></span>
+        <span :class="dotClass"></span>
         {{ title }}
       </h2>
 

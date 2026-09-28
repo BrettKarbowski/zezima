@@ -5,6 +5,7 @@ import Board from '../views/Board.vue';
 import Backlog from '../views/Backlog.vue';
 import Login from '../views/Login.vue';
 import Register from '../views/Register.vue';
+import TaskDetails from '../views/TaskDetails.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -34,6 +35,11 @@ const router = createRouter({
       path: '/register',
       name: 'Register',
       component: Register
+    },
+    {
+      path: '/tasks/:taskId',
+      name: 'TaskDetails',
+      component: TaskDetails
     },
   ]
 

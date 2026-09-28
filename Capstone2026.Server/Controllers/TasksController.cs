@@ -35,6 +35,39 @@ namespace Capstone2026.Server.Controllers
             return Ok(tasks);
         }
 
+        // Note: For now, since project creation hasn't been setup, pretend that all taskIDs are globally unique.
+        // GET: /api/tasks/:taskId
+        [HttpGet("{taskId}")]
+        public async Task<IActionResult> GetTask(int taskId)
+        {
+            var task = await _context.Tasks
+                .Include(t => t.Assignments)
+                    .ThenInclude(a => a.User)
+                .FirstOrDefaultAsync(t => t.TaskId == taskId);
+
+            if (task == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(new
+            {
+                taskId = task.TaskId,
+                backlogId = task.BacklogId,
+                boardId = task.BoardId,
+                createdById = task.CreatedById,
+                title = task.Title,
+                description = task.Description,
+                taskDetails = task.TaskDetails,
+                revisionHistory = task.RevisionHistory,
+                attachments = task.Attachments,
+                comments = task.Comments,
+                createdAt = task.CreatedAt,
+                lastUpdatedAt = task.LastUpdatedAt,
+                isArchived = task.IsArchived
+            });
+        }
+
         // POST: /api/tasks
         [HttpPost]
         public async Task<IActionResult> CreateTask(Models.Task task)

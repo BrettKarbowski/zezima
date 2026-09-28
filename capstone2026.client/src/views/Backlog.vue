@@ -25,7 +25,8 @@
       <div
         v-for="task in paginatedTasks"
         :key="task.taskId"
-        class="backlog-item">
+        class="backlog-item"
+        @click="openTask(task.taskId)">
         <div class="task-main">
           <div class="task-id">
             #{{ task.taskId }}
@@ -135,11 +136,15 @@
 
 <script setup lang="ts">
   import { ref, computed, onMounted } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
   import { useTaskStore } from '@/stores/taskStore'
 
+  const route = useRoute()
+  const router = useRouter()
   const taskStore = useTaskStore()
 
+  const projectId = Number(route.params.projectId)
   const isAddTaskVisible = ref(false)
 
   const page = ref(1)
@@ -224,6 +229,10 @@
       .toUpperCase()
   }
 
+  function openTask(taskId: number) {
+    router.push(`/tasks/${taskId}`)
+  }
+
   onMounted(() => {
     taskStore.fetchTasks()
   })
@@ -305,6 +314,7 @@
 }
 
 .backlog-item {
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
