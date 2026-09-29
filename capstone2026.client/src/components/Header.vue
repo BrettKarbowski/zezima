@@ -1,7 +1,7 @@
 <template>
   <header>
     <div class="logo">
-      <p>Project Zezima</p>
+      <p>Zezima</p>
     </div>
 
     <nav>
@@ -63,7 +63,7 @@
       color: #eef1f8;
       font-size: 20px;
       font-weight: bold;
-      margin: 0;
+      margin: 15px;
   }
   nav {
     display: flex;
