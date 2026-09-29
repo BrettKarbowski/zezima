@@ -1,0 +1,720 @@
+<template>
+  <div class="task-page">
+
+    <!-- Header -->
+    <header class="task-header">
+      <div class="header-inner">
+
+        <v-btn variant="text"
+               prepend-icon="mdi-arrow-left"
+               @click="goBack">
+          Back to Backlog
+        </v-btn>
+
+        <div class="task-header-actions">
+
+          <v-btn v-if="!isEditing"
+                 variant="outlined"
+                 prepend-icon="mdi-pencil"
+                 @click="startEditing">
+            Edit
+          </v-btn>
+
+          <v-btn v-if="isEditing"
+                 variant="text"
+                 @click="cancelEditing">
+            Cancel
+          </v-btn>
+
+          <v-btn v-if="isEditing"
+                 color="primary"
+                 prepend-icon="mdi-content-save"
+                 :loading="saving"
+                 :disabled="saving"
+                 @click="saveTask">
+            Save
+          </v-btn>
+
+          <v-btn v-if="!isEditing"
+                 color="error"
+                 variant="outlined"
+                 prepend-icon="mdi-delete"
+                 @click="deleteTask">
+            Delete
+          </v-btn>
+
+        </div>
+
+      </div>
+    </header>
+
+    <v-container class="task-container">
+
+      <!-- Loading -->
+      <div v-if="loading"
+           class="loading-state">
+
+        <v-progress-circular indeterminate
+                             color="primary"
+                             size="40" />
+
+        <p>Loading task...</p>
+
+      </div>
+
+      <!-- Task -->
+      <template v-else-if="task">
+
+        <!-- Task heading -->
+        <div class="task-heading">
+
+          <div class="task-number">
+            #{{ task.taskId }}
+          </div>
+
+          <div v-if="!isEditing"
+               class="task-title">
+            {{ task.title }}
+          </div>
+
+          <v-text-field v-else
+                        v-model="editTitle"
+                        label="Task title"
+                        variant="outlined"
+                        density="comfortable"
+                        hide-details
+                        maxlength="200" />
+
+          <div class="task-meta">
+
+            <span>
+              Created {{ formatDate(task.createdAt) }}
+            </span>
+
+            <span>•</span>
+
+            <span>
+              Updated {{ formatDate(task.lastUpdatedAt) }}
+            </span>
+
+          </div>
+
+        </div>
+
+        <v-divider class="heading-divider" />
+
+        <v-row>
+
+          <!-- Main content -->
+          <v-col cols="12"
+                 md="8">
+
+            <!-- Description -->
+            <section class="task-section">
+
+              <div class="section-heading">
+                <h2>Description</h2>
+              </div>
+
+              <div v-if="!isEditing"
+                   class="description-content">
+
+                <p v-if="task.description">
+                  {{ task.description }}
+                </p>
+
+                <p v-else
+                   class="empty-text">
+                  No description provided.
+                </p>
+
+              </div>
+
+              <v-textarea v-else
+                          v-model="editDescription"
+                          label="Description"
+                          variant="outlined"
+                          rows="8"
+                          auto-grow
+                          hide-details />
+
+            </section>
+
+          </v-col>
+
+          <!-- Sidebar -->
+          <v-col cols="12"
+                 md="4">
+
+            <aside class="task-sidebar">
+
+              <!-- Status -->
+              <div class="sidebar-section">
+
+                <div class="sidebar-label">
+                  Status
+                </div>
+
+                <v-select v-model="editStatus"
+                          :items="statusOptions"
+                          item-title="label"
+                          item-value="value"
+                          variant="outlined"
+                          density="comfortable"
+                          hide-details
+                          :disabled="!isEditing" />
+
+              </div>
+
+              <!-- Priority -->
+              <div class="sidebar-section">
+
+                <div class="sidebar-label">
+                  Priority
+                </div>
+
+                <v-select v-model="editPriority"
+                          :items="priorityOptions"
+                          item-title="label"
+                          item-value="value"
+                          variant="outlined"
+                          density="comfortable"
+                          hide-details
+                          :disabled="!isEditing" />
+
+              </div>
+
+              <!-- Task Type -->
+              <div class="sidebar-section">
+
+                <div class="sidebar-label">
+                  Task Type
+                </div>
+
+                <v-select v-model="editTaskType"
+                          :items="taskTypeOptions"
+                          item-title="label"
+                          item-value="value"
+                          variant="outlined"
+                          density="comfortable"
+                          hide-details
+                          :disabled="!isEditing" />
+              </div>
+
+              <!-- Creator -->
+              <div class="sidebar-section">
+
+                <div class="sidebar-label">
+                  Created By
+                </div>
+
+                <div class="creator">
+
+                  <v-avatar size="32"
+                            color="primary">
+
+                    <span>
+                      {{ getInitials(creatorName) }}
+                    </span>
+
+                  </v-avatar>
+
+                  <span>
+                    {{ creatorName }}
+                  </span>
+
+                </div>
+
+              </div>
+
+              <!-- Assignees -->
+              <div class="sidebar-section">
+
+                <div class="sidebar-label">
+                  Assignees
+                </div>
+
+                <div v-if="task.assignments?.length"
+                     class="sidebar-assignees">
+
+                  <div v-for="assignment in task.assignments"
+                       :key="assignment.userId"
+                       class="sidebar-assignee">
+
+                    <v-avatar size="28"
+                              color="primary">
+
+                      {{ getInitials(assignment.username) }}
+
+                    </v-avatar>
+
+                    <span>
+                      {{ assignment.username }}
+                    </span>
+
+                  </div>
+
+                </div>
+
+                <span v-else
+                      class="empty-text">
+                  Unassigned
+                </span>
+
+              </div>
+
+            </aside>
+
+          </v-col>
+
+        </v-row>
+
+      </template>
+
+      <!-- Error -->
+      <div v-else
+           class="error-state">
+
+        <v-icon icon="mdi-alert-circle-outline"
+                size="48" />
+
+        <h2>Task not found</h2>
+
+        <v-btn color="primary"
+               @click="goBack">
+          Back to Backlog
+        </v-btn>
+
+      </div>
+
+    </v-container>
+
+  </div>
+</template>
+
+<script setup lang="ts">
+  import { computed, onMounted, ref } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import { useTaskStore } from '@/stores/taskStore'
+  import type { Task } from '@/models/Task'
+
+  const route = useRoute()
+  const router = useRouter()
+  const taskStore = useTaskStore()
+
+  const loading = ref(true)
+  const saving = ref(false)
+
+  const task = ref<Task | null>(null)
+
+  const isEditing = ref(false)
+
+  const editTitle = ref('')
+  const editDescription = ref('')
+  const editStatus = ref('')
+  const editPriority = ref('')
+  const editTaskType = ref('')
+
+  const statusOptions = [
+    { label: 'To Do', value: 'toDo' },
+    { label: 'In Progress', value: 'inProgress' },
+    { label: 'In Review', value: 'review' },
+    { label: 'Done', value: 'done' }
+  ]
+
+  const priorityOptions = [
+    { label: 'Low', value: 'low' },
+    { label: 'Medium', value: 'medium' },
+    { label: 'High', value: 'high' }
+  ]
+
+  const taskTypeOptions = [
+    { label: 'Task', value: 'task' },
+    { label: 'Bug', value: 'bug' },
+    { label: 'Feature', value: 'feature' }
+  ]
+
+  const creatorName = computed(() => {
+    return `User #${task.value?.createdById ?? ''}`
+  })
+
+  function startEditing() {
+    if (!task.value) {
+      return
+    }
+
+    editTitle.value = task.value.title
+
+    editDescription.value =
+      task.value.description
+
+    editStatus.value =
+      task.value.taskDetails?.status ?? 'toDo'
+
+    editPriority.value =
+      task.value.taskDetails?.priority ?? 'low'
+
+    editTaskType.value =
+      task.value.taskDetails?.taskType ?? 'task'
+
+    isEditing.value = true
+  }
+
+  function cancelEditing() {
+    if (!task.value) {
+      return
+    }
+
+    editTitle.value = task.value.title
+
+    editDescription.value =
+      task.value.description
+
+    editStatus.value =
+      task.value.taskDetails?.status ?? 'toDo'
+
+    editPriority.value =
+      task.value.taskDetails?.priority ?? 'low'
+
+    editTaskType.value =
+      task.value.taskDetails?.taskType ?? 'task'
+
+    isEditing.value = false
+  }
+
+  async function saveTask() {
+    if (!task.value) {
+      return
+    }
+
+    try {
+      saving.value = true
+
+      const updatedTask = await taskStore.updateTask(
+        task.value.taskId,
+        {
+          title: editTitle.value,
+
+          description: editDescription.value,
+
+          boardId: task.value.boardId,
+
+          taskDetails: {
+            status: editStatus.value,
+            priority: editPriority.value,
+            taskType: editTaskType.value
+          },
+
+          assigneeIds: task.value.assignments.map(
+            assignment => assignment.userId
+          )
+        }
+      )
+
+      task.value = updatedTask
+
+      isEditing.value = false
+
+    } catch (error) {
+      console.error(
+        'Failed to save task:',
+        error
+      )
+    } finally {
+      saving.value = false
+    }
+  }
+
+  function formatDate(date: string) {
+    if (!date) {
+      return ''
+    }
+
+    return new Date(date).toLocaleDateString()
+  }
+
+  function getInitials(username: string) {
+    if (!username) {
+      return '?'
+    }
+
+    return username
+      .split(' ')
+      .map(part => part.charAt(0))
+      .join('')
+      .substring(0, 2)
+      .toUpperCase()
+  }
+
+  function goBack() {
+    router.push('/backlog')
+  }
+
+  async function loadTask() {
+    loading.value = true
+
+    try {
+      const taskId = Number(route.params.taskId)
+
+      if (!taskStore.tasks.length) {
+        await taskStore.fetchTasks()
+      }
+
+      task.value =
+        taskStore.tasks.find(
+          item => item.taskId === taskId
+        ) ?? null
+
+      if (task.value) {
+        editTitle.value = task.value.title
+        editDescription.value = task.value.description
+
+        editStatus.value =
+          task.value.taskDetails?.status ?? 'toDo'
+
+        editPriority.value =
+          task.value.taskDetails?.priority ?? 'low'
+
+        editTaskType.value =
+          task.value.taskDetails?.taskType ?? 'task'
+
+        editAssigneeIds.value =
+          task.value.assignments?.map(
+            assignment => assignment.userId
+          ) ?? []
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function deleteTask() {
+    if (!task.value) {
+      return
+    }
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${task.value.title}"?`
+    )
+
+    if (!confirmed) {
+      return
+    }
+
+    try {
+      await taskStore.deleteTask(task.value.taskId)
+
+      router.push('/backlog')
+    } catch (error) {
+      console.error('Failed to delete task:', error)
+    }
+  }
+
+  onMounted(loadTask)
+
+</script>
+
+<style scoped>
+  .task-page {
+    min-height: 100vh;
+    background: #101525;
+    color: #eef1f8;
+  }
+
+  .task-header {
+    background: #161c2c;
+    border-bottom: 1px solid #2e3856;
+  }
+
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .task-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .task-container {
+    width: 95%;
+    max-width: 2000px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-top: 32px;
+    padding-bottom: 80px;
+  }
+
+  .task-heading {
+    margin-bottom: 18px;
+  }
+
+  .task-number {
+    color: #697493;
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+
+  .task-title {
+    color: #eef1f8;
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+
+  .task-meta {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    color: #697493;
+    font-size: 12px;
+  }
+
+  .heading-divider {
+    margin-bottom: 28px;
+    border-color: #2e3856;
+  }
+
+  .task-section {
+    margin-bottom: 36px;
+  }
+
+  .section-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+    .section-heading h2 {
+      margin: 0;
+      color: #eef1f8;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+  .description-content {
+    color: #c2c9dc;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+    .description-content p {
+      margin: 0;
+      white-space: pre-wrap;
+    }
+
+  .empty-text {
+    color: #697493;
+  }
+
+  .task-sidebar {
+    position: sticky;
+    top: 24px;
+    background: #161c2c;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+    padding: 18px;
+  }
+
+  .sidebar-section {
+    padding: 16px 0;
+    border-bottom: 1px solid #2e3856;
+  }
+
+    .sidebar-section:first-child {
+      padding-top: 0;
+    }
+
+    .sidebar-section:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+  .sidebar-label {
+    margin-bottom: 8px;
+    color: #9aa4c2;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .creator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #eef1f8;
+    font-size: 13px;
+  }
+
+  .sidebar-assignees {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sidebar-assignee {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #c2c9dc;
+    font-size: 13px;
+  }
+
+  .loading-state,
+  .error-state {
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: #697493;
+  }
+
+    .error-state h2 {
+      margin: 0;
+      color: #eef1f8;
+    }
+
+  @media (max-width: 960px) {
+    .header-inner {
+      padding: 12px 20px;
+    }
+
+    .task-container {
+      padding: 24px 20px 60px;
+    }
+
+    .task-sidebar {
+      position: static;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .header-inner {
+      padding: 10px 14px;
+    }
+
+    .task-header-actions {
+      gap: 4px;
+    }
+
+    .task-title {
+      font-size: 24px;
+    }
+
+    .task-meta {
+      flex-wrap: wrap;
+    }
+
+    .task-container {
+      padding: 20px 14px 50px;
+    }
+  }
+</style>

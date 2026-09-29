@@ -39,7 +39,7 @@ namespace Capstone2026.Server.Migrations
                     b.HasIndex("ProjectId")
                         .IsUnique();
 
-                    b.ToTable("Backlog");
+                    b.ToTable("Backlogs", (string)null);
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.Board", b =>
@@ -78,83 +78,6 @@ namespace Capstone2026.Server.Migrations
                     b.HasIndex("ProjectId");
 
                     b.ToTable("Boards", (string)null);
-                });
-
-            modelBuilder.Entity("Capstone2026.Server.Models.Issue", b =>
-                {
-                    b.Property<int>("IssueId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IssueId"));
-
-                    b.Property<JsonDocument>("Attachments")
-                        .HasColumnType("jsonb");
-
-                    b.Property<int>("BacklogId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("BoardId")
-                        .HasColumnType("integer");
-
-                    b.Property<JsonDocument>("Comments")
-                        .HasColumnType("jsonb");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-                    b.Property<int>("CreatedById")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<bool>("IsArchived")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<JsonDocument>("IssueDetails")
-                        .HasColumnType("jsonb");
-
-                    b.Property<DateTime>("LastUpdatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-                    b.Property<JsonDocument>("RevisionHistory")
-                        .HasColumnType("jsonb");
-
-                    b.HasKey("IssueId");
-
-                    b.HasIndex("BacklogId");
-
-                    b.HasIndex("BoardId");
-
-                    b.HasIndex("CreatedById");
-
-                    b.ToTable("Issues");
-                });
-
-            modelBuilder.Entity("Capstone2026.Server.Models.IssueAssignment", b =>
-                {
-                    b.Property<int>("IssueId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("AssignedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("IssueId", "UserId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("IssueAssignments");
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.Project", b =>
@@ -206,6 +129,88 @@ namespace Capstone2026.Server.Migrations
                     b.HasIndex("ProjectId");
 
                     b.ToTable("ProjectMembers");
+                });
+
+            modelBuilder.Entity("Capstone2026.Server.Models.Task", b =>
+                {
+                    b.Property<int>("TaskId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("TaskId"));
+
+                    b.Property<JsonDocument>("Attachments")
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("BacklogId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("BoardId")
+                        .HasColumnType("integer");
+
+                    b.Property<JsonDocument>("Comments")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("CreatedById")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime>("LastUpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<JsonDocument>("RevisionHistory")
+                        .HasColumnType("jsonb");
+
+                    b.Property<JsonDocument>("TaskDetails")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("TaskId");
+
+                    b.HasIndex("BacklogId");
+
+                    b.HasIndex("BoardId");
+
+                    b.HasIndex("CreatedById");
+
+                    b.ToTable("Tasks");
+                });
+
+            modelBuilder.Entity("Capstone2026.Server.Models.TaskAssignment", b =>
+                {
+                    b.Property<int>("TaskId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TaskId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("TaskAssignments");
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.User", b =>
@@ -431,51 +436,6 @@ namespace Capstone2026.Server.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("Capstone2026.Server.Models.Issue", b =>
-                {
-                    b.HasOne("Capstone2026.Server.Models.Backlog", "Backlog")
-                        .WithMany("Issues")
-                        .HasForeignKey("BacklogId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Capstone2026.Server.Models.Board", "Board")
-                        .WithMany("Issues")
-                        .HasForeignKey("BoardId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("Capstone2026.Server.Models.User", "CreatedBy")
-                        .WithMany("CreatedIssues")
-                        .HasForeignKey("CreatedById")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Backlog");
-
-                    b.Navigation("Board");
-
-                    b.Navigation("CreatedBy");
-                });
-
-            modelBuilder.Entity("Capstone2026.Server.Models.IssueAssignment", b =>
-                {
-                    b.HasOne("Capstone2026.Server.Models.Issue", "Issue")
-                        .WithMany("Assignments")
-                        .HasForeignKey("IssueId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Capstone2026.Server.Models.User", "User")
-                        .WithMany("IssueAssignments")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Issue");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("Capstone2026.Server.Models.ProjectMember", b =>
                 {
                     b.HasOne("Capstone2026.Server.Models.Project", "Project")
@@ -491,6 +451,51 @@ namespace Capstone2026.Server.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Capstone2026.Server.Models.Task", b =>
+                {
+                    b.HasOne("Capstone2026.Server.Models.Backlog", "Backlog")
+                        .WithMany("Tasks")
+                        .HasForeignKey("BacklogId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Capstone2026.Server.Models.Board", "Board")
+                        .WithMany("Tasks")
+                        .HasForeignKey("BoardId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Capstone2026.Server.Models.User", "CreatedBy")
+                        .WithMany("CreatedTasks")
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Backlog");
+
+                    b.Navigation("Board");
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Capstone2026.Server.Models.TaskAssignment", b =>
+                {
+                    b.HasOne("Capstone2026.Server.Models.Task", "Task")
+                        .WithMany("Assignments")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Capstone2026.Server.Models.User", "User")
+                        .WithMany("TaskAssignments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Task");
 
                     b.Navigation("User");
                 });
@@ -548,17 +553,12 @@ namespace Capstone2026.Server.Migrations
 
             modelBuilder.Entity("Capstone2026.Server.Models.Backlog", b =>
                 {
-                    b.Navigation("Issues");
+                    b.Navigation("Tasks");
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.Board", b =>
                 {
-                    b.Navigation("Issues");
-                });
-
-            modelBuilder.Entity("Capstone2026.Server.Models.Issue", b =>
-                {
-                    b.Navigation("Assignments");
+                    b.Navigation("Tasks");
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.Project", b =>
@@ -571,13 +571,18 @@ namespace Capstone2026.Server.Migrations
                     b.Navigation("Members");
                 });
 
+            modelBuilder.Entity("Capstone2026.Server.Models.Task", b =>
+                {
+                    b.Navigation("Assignments");
+                });
+
             modelBuilder.Entity("Capstone2026.Server.Models.User", b =>
                 {
-                    b.Navigation("CreatedIssues");
-
-                    b.Navigation("IssueAssignments");
+                    b.Navigation("CreatedTasks");
 
                     b.Navigation("ProjectMembers");
+
+                    b.Navigation("TaskAssignments");
                 });
 #pragma warning restore 612, 618
         }

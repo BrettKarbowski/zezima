@@ -1,11 +1,13 @@
 <template>
-  <Header />
+  <v-app>
+    <Header />
 
-  <main class="page-content">
-    <router-view />
-  </main>
+    <main class="page-content">
+      <router-view />
+    </main>
 
-  <Footer />
+    <Footer />
+  </v-app>
 </template>
 
 <script setup lang="ts">

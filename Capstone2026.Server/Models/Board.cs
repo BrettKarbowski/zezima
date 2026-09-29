@@ -12,6 +12,6 @@
 
         // Relationships
         public Project Project { get; set; } = null!;
-        public ICollection<Issue> Issues { get; set; } = new List<Issue>();
+        public ICollection<Task> Tasks { get; set; } = new List<Task>();
     }
 }

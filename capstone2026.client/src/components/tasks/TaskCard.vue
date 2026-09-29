@@ -7,24 +7,23 @@
     <!-- Delete button -->
     <button class="task-delete"
             type="button"
-            title="Delete issue"
+            title="Delete task"
             @click="handleDelete">
       ×
     </button>
 
-    ```
-    <!-- Issue title -->
+    <!-- Task title -->
     <h3 class="task-title">
-      {{ issue.title }}
+      {{ task.title }}
     </h3>
 
-    <!-- Issue description -->
-    <p v-if="issue.description"
+    <!-- Task description -->
+    <p v-if="task.description"
        class="task-description">
-      {{ issue.description }}
+      {{ task.description }}
     </p>
 
-    <!-- Issue metadata -->
+    <!-- Task metadata -->
     <div class="task-meta">
       <span v-if="priorityName"
             class="priority-badge"
@@ -32,29 +31,28 @@
         {{ priorityName }}
       </span>
     </div>
-    ```
 
   </article>
 </template>
 
 <script setup lang="ts">
   import { computed } from 'vue'
-  import type { Issue } from '@/models/Issue'
+  import type { Task } from '@/models/Task'
 
   interface Props {
-    issue: Issue
+    task: Task
   }
 
   const props = defineProps<Props>()
 
   const emit = defineEmits<{
-    delete: [issue: Issue]
-    dragStart: [issue: Issue]
-    dragEnd: [issue: Issue]
+    delete: [task: Task]
+    dragStart: [task: Task]
+    dragEnd: [task: Task]
   }>()
 
   const priorityName = computed(() => {
-    return props.issue.priority ? props.issue.priority : "Low"
+    return props.task.taskDetails?.priority ? props.task.taskDetails.priority : "Low"
   })
 
   const priorityClass = computed(() => {
@@ -66,22 +64,22 @@
   })
 
   function handleDelete() {
-    emit('delete', props.issue)
+    emit('delete', props.task)
   }
 
   function handleDragStart(event: DragEvent) {
     if (event.dataTransfer) {
       event.dataTransfer.effectAllowed = 'move'
       event.dataTransfer.setData(
-        'issueId',
-        props.issue.issueId.toString()
+        'taskId',
+        props.task.taskId.toString()
       )
     }
-    emit('dragStart', props.issue)
+    emit('dragStart', props.task)
   }
 
   function handleDragEnd() {
-    emit('dragEnd', props.issue)
+    emit('dragEnd', props.task)
   }
 </script>
 

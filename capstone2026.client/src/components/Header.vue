@@ -8,6 +8,7 @@
       <div class="nav-left">
         <router-link to="/">Home</router-link>
         <router-link to="/board">Board</router-link>
+        <router-link to="/backlog">Backlog</router-link>
       </div>
 
       <div class="nav-right">
