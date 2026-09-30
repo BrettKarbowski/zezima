@@ -307,7 +307,7 @@
 
   const task = ref<Task | null>(null)
 
-  const isEditing = ref(false)
+  const isEditing = ref(true)
 
   const editTitle = ref('')
   const editDescription = ref('')
