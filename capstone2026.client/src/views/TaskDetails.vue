@@ -269,6 +269,81 @@
 
         </v-row>
 
+        <!-- Comments -->
+        <section class="task-section comments-section">
+          <div class="section-heading">
+            <h2>Comments</h2>
+          </div>
+
+          <div v-if="task.comments?.length"
+               class="comments-list">
+            <div v-for="comment in task.comments"
+                 :key="comment.commentId"
+                 class="comment"
+                 :class="{ 'comment-reply': comment.parentCommentId !== null }">
+              <div class="comment-header">
+                <v-avatar size="32"
+                          color="primary">
+                  {{ getInitials(comment.username) }}
+                </v-avatar>
+
+                <div class="comment-author">
+                  <strong>{{ comment.username }}</strong>
+
+                  <span>
+                    {{ formatDate(comment.createdAt) }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="comment-body">
+                {{ comment.content }}
+              </div>
+
+              <v-btn variant="text"
+                     size="small"
+                     prepend-icon="mdi-reply"
+                     @click="replyToComment(comment)">
+                Reply
+              </v-btn>
+            </div>
+          </div>
+
+          <div v-else
+               class="empty-text comments-empty">
+            No comments yet.
+          </div>
+
+          <div class="comment-editor">
+            <div v-if="replyingTo"
+                 class="replying-to">
+              Replying to {{ replyingTo.username }}
+
+              <v-btn variant="text"
+                     size="small"
+                     @click="cancelReply">
+                Cancel
+              </v-btn>
+            </div>
+
+            <v-textarea v-model="newComment"
+                        label="Write a comment..."
+                        variant="outlined"
+                        rows="3"
+                        auto-grow
+                        hide-details />
+
+            <div class="comment-actions">
+              <v-btn color="primary"
+                     prepend-icon="mdi-comment-plus"
+                     :disabled="!newComment.trim()"
+                     @click="addComment">
+                Add Comment
+              </v-btn>
+            </div>
+          </div>
+        </section>
+
       </template>
 
       <!-- Error -->
@@ -297,6 +372,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useTaskStore } from '@/stores/taskStore'
   import type { Task } from '@/models/Task'
+  import type { TaskComment } from '@/models/TaskComment'
 
   const route = useRoute()
   const router = useRouter()
@@ -314,6 +390,9 @@
   const editStatus = ref('')
   const editPriority = ref('')
   const editTaskType = ref('')
+
+  const newComment = ref('')
+  const replyingTo = ref<TaskComment | null>(null)
 
   const statusOptions = [
     { label: 'To Do', value: 'toDo' },
@@ -510,6 +589,46 @@
     }
   }
 
+  function replyToComment(comment: TaskComment) {
+    replyingTo.value = comment
+    newComment.value = ''
+  }
+
+  function cancelReply() {
+    replyingTo.value = null
+    newComment.value = ''
+  }
+
+  function addComment() {
+    if (!task.value) {
+      return
+    }
+
+    const text = newComment.value.trim()
+
+    if (!text) {
+      return
+    }
+
+    const comment: TaskComment = {
+      commentId: Date.now().toString(),
+      userId: 0,
+      username: 'You',
+      parentCommentId: replyingTo.value?.commentId ?? null,
+      content: text,
+      createdAt: new Date().toISOString()
+    }
+
+    if (!task.value.comments) {
+      task.value.comments = []
+    }
+
+    task.value.comments.push(comment)
+
+    newComment.value = ''
+    replyingTo.value = null
+  }
+
   onMounted(loadTask)
 
 </script>
@@ -681,6 +800,84 @@
       margin: 0;
       color: #eef1f8;
     }
+
+  .comments-section {
+    margin-top: 12px;
+  }
+
+  .comments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .comment {
+    padding: 16px;
+    background: #161c2c;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+  }
+
+  .comment-reply {
+    margin-left: 40px;
+    border-left: 3px solid #8b7cf6;
+  }
+
+  .comment-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .comment-author {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+    .comment-author strong {
+      color: #eef1f8;
+      font-size: 13px;
+    }
+
+    .comment-author span {
+      color: #697493;
+      font-size: 11px;
+    }
+
+  .comment-body {
+    margin-top: 12px;
+    color: #c2c9dc;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+
+  .comment-editor {
+    margin-top: 20px;
+  }
+
+  .comment-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+  }
+
+  .replying-to {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    background: #1a2136;
+    border-radius: 6px;
+    color: #9aa4c2;
+    font-size: 12px;
+  }
+
+  .comments-empty {
+    margin-bottom: 16px;
+  }
 
   @media (max-width: 960px) {
     .header-inner {
