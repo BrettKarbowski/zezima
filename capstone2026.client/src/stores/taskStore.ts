@@ -174,6 +174,69 @@ export const useTaskStore = defineStore('tasks', {
       } finally {
         this.loading = false
       }
+    },
+    async addComment(
+      taskId: number,
+      content: string,
+      parentCommentId: string | null = null
+    ) {
+      this.loading = true
+      this.error = null
+
+      try {
+        const response = await fetch(
+          `/api/tasks/${taskId}/comments`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            credentials: 'include',
+            body: JSON.stringify({
+              content,
+              parentCommentId
+            })
+          }
+        )
+
+        if (!response.ok) {
+          const errorText = await response.text()
+
+          throw new Error(
+            `Failed to add comment: ${response.status} - ${errorText}`
+          )
+        }
+
+        const comment = await response.json()
+
+        const task = this.tasks.find(
+          task => task.taskId === taskId
+        )
+
+        if (task) {
+          if (!task.comments) {
+            task.comments = []
+          }
+
+          task.comments.push(comment)
+        }
+
+        return comment
+      } catch (error) {
+        console.error(
+          'Error adding comment:',
+          error
+        )
+
+        this.error =
+          error instanceof Error
+            ? error.message
+            : 'Failed to add comment'
+
+        throw error
+      } finally {
+        this.loading = false
+      }
     }
   }
 })

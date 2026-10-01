@@ -271,39 +271,50 @@
 
         <!-- Comments -->
         <section class="task-section comments-section">
+
+          <!-- Comments Heading -->
           <div class="section-heading">
             <h2>Comments</h2>
           </div>
 
-          <div v-if="task.comments?.length"
+          <div v-if="orderedComments.length"
                class="comments-list">
-            <div v-for="comment in task.comments"
-                 :key="comment.commentId"
+
+            <div v-for="item in orderedComments"
+                 :key="item.comment.commentId"
                  class="comment"
-                 :class="{ 'comment-reply': comment.parentCommentId !== null }">
+                 :style="{
+                marginLeft: `${item.depth * 40}px`
+              }">
+
               <div class="comment-header">
                 <v-avatar size="32"
                           color="primary">
-                  {{ getInitials(comment.username) }}
+                  {{ getInitials(item.comment.username) }}
                 </v-avatar>
 
                 <div class="comment-author">
-                  <strong>{{ comment.username }}</strong>
+
+                  <strong>
+                    {{ item.comment.username }}
+                  </strong>
 
                   <span>
-                    {{ formatDate(comment.createdAt) }}
+                    {{ formatDate(item.comment.createdAt) }}
                   </span>
+
                 </div>
+
               </div>
 
               <div class="comment-body">
-                {{ comment.content }}
+                {{ item.comment.content }}
               </div>
 
               <v-btn variant="text"
                      size="small"
                      prepend-icon="mdi-reply"
-                     @click="replyToComment(comment)">
+                     @click="replyToComment(item.comment)">
                 Reply
               </v-btn>
             </div>
@@ -317,7 +328,7 @@
           <div class="comment-editor">
             <div v-if="replyingTo"
                  class="replying-to">
-              Replying to {{ replyingTo.username }}
+              <span> Replying to {{ replyingTo.username }}</span>
 
               <v-btn variant="text"
                      size="small"
@@ -415,6 +426,104 @@
 
   const creatorName = computed(() => {
     return `User #${task.value?.createdById ?? ''}`
+  })
+
+  /*
+   * Flatten the comment tree while preserving the actual
+   * parent/child relationship.
+   *
+   * Example:
+   *
+   * Root
+   *   Reply
+   *     Reply to Reply
+   *       Reply to Reply
+   *   Reply
+   *
+   * Each item gets a depth that is used by the template
+   * to visually indent it.
+   */
+  const orderedComments = computed(() => {
+    const comments = task.value?.comments ?? []
+
+    if (!comments.length) {
+      return []
+    }
+
+    const commentsById = new Map<string, TaskComment>()
+
+    for (const comment of comments) {
+      commentsById.set(comment.commentId, comment)
+    }
+
+    const childrenByParent = new Map<string, TaskComment[]>()
+
+    for (const comment of comments) {
+      if (!comment.parentCommentId) {
+        continue
+      }
+
+      const children =
+        childrenByParent.get(comment.parentCommentId) ?? []
+
+      children.push(comment)
+
+      childrenByParent.set(
+        comment.parentCommentId,
+        children
+      )
+    }
+
+    const result: {
+      comment: TaskComment
+      depth: number
+    }[] = []
+
+    const visited = new Set<string>()
+
+    function addComment(
+      comment: TaskComment,
+      depth: number
+    ) {
+      if (visited.has(comment.commentId)) {
+        return
+      }
+
+      visited.add(comment.commentId)
+
+      result.push({
+        comment,
+        depth
+      })
+
+      const replies =
+        childrenByParent.get(comment.commentId) ?? []
+
+      for (const reply of replies) {
+        addComment(reply, depth + 1)
+      }
+    }
+
+    /*
+     * Start with comments that have no parent.
+     */
+    for (const comment of comments) {
+      if (comment.parentCommentId === null) {
+        addComment(comment, 0)
+      }
+    }
+
+    /*
+     * If a comment references a parent that doesn't exist,
+     * still display it instead of silently losing it.
+     */
+    for (const comment of comments) {
+      if (!visited.has(comment.commentId)) {
+        addComment(comment, 0)
+      }
+    }
+
+    return result
   })
 
   function startEditing() {
@@ -599,7 +708,7 @@
     newComment.value = ''
   }
 
-  function addComment() {
+  async function addComment() {
     if (!task.value) {
       return
     }
@@ -610,23 +719,38 @@
       return
     }
 
-    const comment: TaskComment = {
-      commentId: Date.now().toString(),
-      userId: 0,
-      username: 'You',
-      parentCommentId: replyingTo.value?.commentId ?? null,
-      content: text,
-      createdAt: new Date().toISOString()
+    try {
+      const comment = await taskStore.addComment(
+        task.value.taskId,
+        text,
+        replyingTo.value?.commentId ?? null
+      )
+
+      /*
+       * Add the server-generated comment to the page.
+       */
+      if (!task.value.comments) {
+        task.value.comments = []
+      }
+
+      if (
+        !task.value.comments.some(
+          existing =>
+            existing.commentId === comment.commentId
+        )
+      ) {
+        task.value.comments.push(comment)
+      }
+
+      newComment.value = ''
+      replyingTo.value = null
+
+    } catch (error) {
+      console.error(
+        'Failed to add comment:',
+        error
+      )
     }
-
-    if (!task.value.comments) {
-      task.value.comments = []
-    }
-
-    task.value.comments.push(comment)
-
-    newComment.value = ''
-    replyingTo.value = null
   }
 
   onMounted(loadTask)
