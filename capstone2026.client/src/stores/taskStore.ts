@@ -9,12 +9,14 @@ export const useTaskStore = defineStore('tasks', {
   }),
 
   actions: {
-    async fetchTasks() {
+    async fetchTasks(projectId: number) {
       this.loading = true
       this.error = null
 
       try {
-        const response = await fetch('/api/tasks')
+        const response = await fetch(`/api/projects/${projectId}/tasks`, {
+          credentials: 'include'
+        })
 
         if (!response.ok) {
           throw new Error(
@@ -34,7 +36,9 @@ export const useTaskStore = defineStore('tasks', {
         this.loading = false
       }
     },
-    async createTask(task: {
+    async createTask(
+      projectId: number,
+      task: {
       title: string
       description: string
       taskDetails?: {
@@ -47,7 +51,7 @@ export const useTaskStore = defineStore('tasks', {
       this.error = null
 
       try {
-        const response = await fetch('/api/tasks', {
+        const response = await fetch(`/api/projects/${projectId}/tasks`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'

@@ -17,6 +17,9 @@ const router = createRouter({
       component: Home
     },
     {
+
+    },
+    {
       path: '/board',
       name: 'Board',
       component: Board
