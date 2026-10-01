@@ -6,6 +6,7 @@ import Backlog from '../views/Backlog.vue';
 import Login from '../views/Login.vue';
 import Register from '../views/Register.vue';
 import TaskDetails from '../views/TaskDetails.vue';
+import Projects from '../views/Projects.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -17,15 +18,17 @@ const router = createRouter({
       component: Home
     },
     {
-
+      path: '/projects',
+      name: 'Projects',
+      component: Projects
     },
     {
-      path: '/board',
+      path: '/projects/:projectId',
       name: 'Board',
       component: Board
     },
     {
-      path: '/backlog',
+      path: '/projects/:projectId/backlog',
       name: 'Backlog',
       component: Backlog
     },

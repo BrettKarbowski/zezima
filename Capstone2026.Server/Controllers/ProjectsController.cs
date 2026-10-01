@@ -108,12 +108,14 @@ namespace Capstone2026.Server.Controllers
             return Ok(project);
         }
 
-        public async Task<IActionResult> UpdateProject()
+        [HttpPut("{projectId}")]
+        public async Task<IActionResult> UpdateProject(int projectId, Project updatedProject)
         {
             return null;
         }
 
-        public async Task<IActionResult> ArchiveProject()
+        [HttpDelete("{projectId}/archive")]
+        public async Task<IActionResult> ArchiveProject(int projectId)
         {
             return null;
         }

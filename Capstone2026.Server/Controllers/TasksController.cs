@@ -23,6 +23,7 @@ namespace Capstone2026.Server.Controllers
             _userManager = userManager;
         }
 
+        // eventually remove this endpoint, as it is not a good idea to allow users to retrieve all tasks in the system.
         // GET: /api/tasks
         [HttpGet]
         public async Task<IActionResult> GetTasks()
@@ -72,8 +73,8 @@ namespace Capstone2026.Server.Controllers
         }
 
         // POST: /api/tasks
-        [HttpPost]
-        public async Task<IActionResult> CreateTask(Models.Task task)
+        [HttpPost("/api/projects/{projectId}/tasks")]
+        public async Task<IActionResult> CreateTask(int projectId,Models.Task task)
         {
             // Get currently authenticated user
             var user = await _userManager.GetUserAsync(User);
@@ -83,10 +84,20 @@ namespace Capstone2026.Server.Controllers
                 return Unauthorized();
             }
 
+            var projectMember = await _context.ProjectMembers
+                .AnyAsync(pm =>
+                    pm.ProjectId == projectId &&
+                    pm.UserId == user.Id);
+
+            if (!projectMember)
+            {
+                return Forbid();
+            }
+
             // Find the existing project and its backlog.
             var project = await _context.Projects
                 .Include(project => project.Backlog)
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(project => project.ProjectId == projectId);
 
             if (project == null)
             {
@@ -292,6 +303,51 @@ namespace Capstone2026.Server.Controllers
             await _context.SaveChangesAsync();
 
             return NoContent();
+        }
+
+        // GET: /api/projects/{projectId}/tasks
+        [HttpGet("/api/projects/{projectId}/tasks")]
+        public async Task<IActionResult> GetProjectTasks(int projectId)
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            var projectMember = await _context.ProjectMembers
+                .AnyAsync(pm =>
+                    pm.ProjectId == projectId &&
+                    pm.UserId == user.Id);
+
+            if (!projectMember)
+            {
+                return Forbid();
+            }
+
+            var project = await _context.Projects
+                .Include(p => p.Backlog)
+                .FirstOrDefaultAsync(p => p.ProjectId == projectId);
+
+            if (project == null)
+            {
+                return NotFound("Project not found.");
+            }
+
+            if (project.Backlog == null)
+            {
+                return BadRequest("Project does not have a backlog.");
+            }
+
+            var tasks = await _context.Tasks
+                .Where(t => t.BacklogId == project.Backlog.BacklogId)
+                .Include(t => t.Assignments)
+                    .ThenInclude(a => a.User)
+                .OrderBy(t => t.TaskId)
+                .ToListAsync();
+
+            return Ok(tasks);
         }
     }
 }

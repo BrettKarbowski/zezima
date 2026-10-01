@@ -3,9 +3,10 @@ import { ref } from 'vue'
 import type { Project } from '@/models/Project'
 
 export const useProjectStore = defineStore('project', () => {
-  const projects = ref<Project[]>([]);
-  const currentProject = ref<Project | null>(null);
-  const loading = ref(false);
+  const projects = ref<Project[]>([])
+  const currentProject = ref<Project | null>(null)
+  const loading = ref(false)
+  const error = ref<string | null>(null)
 
   async function fetchUsersProjects() {
     loading.value = true;

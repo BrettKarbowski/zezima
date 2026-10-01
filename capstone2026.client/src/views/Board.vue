@@ -50,14 +50,18 @@
 
 <script setup lang="ts">
   import { ref, computed, onMounted } from 'vue'
+  import { useRoute } from 'vue-router'
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
   import TaskBoard from '@/components/tasks/TaskBoard.vue'
   import TaskCard from '@/components/tasks/TaskCard.vue'
   import { useTaskStore } from '@/stores/taskStore'
-
+  
+  const route = useRoute()
   const taskStore = useTaskStore()
 
   const isAddTaskVisible = ref(false)
+
+  const projectId = Number(route.params.projectId)
 
   const todoTasks = computed(() =>
     taskStore.tasks.filter(task => task.taskDetails?.status === "toDo")
@@ -89,7 +93,7 @@
   }
 
   onMounted(() => {
-    taskStore.fetchTasks()
+    taskStore.fetchTasks(projectId)
   })
 </script>
 

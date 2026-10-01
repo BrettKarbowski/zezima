@@ -180,7 +180,7 @@
     }
   }) {
     try {
-      await taskStore.createTask(task)
+      await taskStore.createTask(projectId, task)
       closeAddTaskForm()
     } catch (error) {
       console.error('Failed to create task:', error)
@@ -234,7 +234,7 @@
   }
 
   onMounted(() => {
-    taskStore.fetchTasks()
+    taskStore.fetchTasks(projectId)
   })
 </script>
 
