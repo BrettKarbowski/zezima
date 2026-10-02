@@ -33,10 +33,26 @@ namespace Capstone2026.Server.Controllers
             }
 
             project.ProjectId = 0;
+            project.CreatedAt = DateTime.UtcNow;
+            project.IsArchived = false;
 
             _context.Projects.Add(project);
 
             await _context.SaveChangesAsync();
+
+            var backlog = new Backlog
+            {
+                ProjectId = project.ProjectId
+            };
+
+            _context.Backlogs.Add(backlog);
+
+            var board = new Board
+            {
+                ProjectId = project.ProjectId
+            };
+
+            _context.Boards.Add(board);
 
             var projectMember = new ProjectMember
             {
@@ -52,7 +68,14 @@ namespace Capstone2026.Server.Controllers
             return CreatedAtAction(
                 nameof(GetOneProject),
                 new { projectId = project.ProjectId },
-                project);
+                new
+                {
+                    projectId = project.ProjectId,
+                    name = project.Name,
+                    description = project.Description,
+                    createdAt = project.CreatedAt,
+                    isArchived = project.IsArchived
+                });
         }
 
         // GET: api/projects
@@ -68,8 +91,14 @@ namespace Capstone2026.Server.Controllers
 
             var projects = await _context.ProjectMembers
                 .Where(pm => pm.UserId == user.Id)
-                .Include(pm => pm.Project)
-                .Select(pm => pm.Project)
+                .Select(pm => new
+                {
+                    projectId = pm.Project.ProjectId,
+                    name = pm.Project.Name,
+                    description = pm.Project.Description,
+                    createdAt = pm.Project.CreatedAt,
+                    isArchived = pm.Project.IsArchived
+                })
                 .ToListAsync();
 
             return Ok(projects);
@@ -105,7 +134,19 @@ namespace Capstone2026.Server.Controllers
                 return NotFound();
             }
 
-            return Ok(project);
+            return Ok(new
+            {
+                projectId = project.ProjectId,
+                name = project.Name,
+                description = project.Description,
+                createdAt = project.CreatedAt,
+                isArchived = project.IsArchived,
+                members = project.Members.Select(m => new
+                {
+                    userId = m.UserId,
+                    role = m.Role
+                })
+            });
         }
 
         [HttpPut("{projectId}")]

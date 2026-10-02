@@ -1,5 +1,7 @@
 export interface Project {
-  id: number;
-  name: string;
+  projectId: number;
+  createdAt: string;
   description?: string;
+  name: string;
+  isArchived: boolean;
 }

@@ -52,7 +52,11 @@ export const useProjectStore = defineStore('project', () => {
     });
 
     if (!response.ok) {
-      throw new Error('Failed to create project.');
+      const errorText = await response.text();
+
+      throw new Error(
+        `Failed to create project: ${response.status} - ${errorText}`
+      )
     }
 
     const project = await response.json();

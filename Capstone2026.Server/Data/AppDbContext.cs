@@ -16,6 +16,8 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
 
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
 
+    public DbSet<Backlog> Backlogs => Set<Backlog>();
+
     public DbSet<Board> Boards => Set<Board>();
 
     public DbSet<Models.Task> Tasks => Set<Models.Task>();

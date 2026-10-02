@@ -87,7 +87,10 @@
 	}
 
 	function openProject(projectId: number) {
-		router.push({ name: 'Board', params: { projectId } })
+		router.push({
+			name: 'Board',
+			params: { projectId }
+		})
 	}
 
 	function formatDate(date: string) {

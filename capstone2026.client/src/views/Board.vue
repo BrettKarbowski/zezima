@@ -1,7 +1,14 @@
 <template>
   <header class="app-header">
     <div class="header-content">
-      <h1>Zezima <span>Board</span></h1>
+      <h1><span>Board</span></h1>
+      <button
+              class="add-task-btn"
+              type="button"
+              @click="goToBacklog">
+        Backlog
+      </button>
+
       <button id="addTaskBtn" class="add-task-btn" @click="showAddTask">Add Task</button>
     </div>
   </header>
@@ -50,13 +57,14 @@
 
 <script setup lang="ts">
   import { ref, computed, onMounted } from 'vue'
-  import { useRoute } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
   import TaskBoard from '@/components/tasks/TaskBoard.vue'
   import TaskCard from '@/components/tasks/TaskCard.vue'
   import { useTaskStore } from '@/stores/taskStore'
   
   const route = useRoute()
+  const router = useRouter()
   const taskStore = useTaskStore()
 
   const isAddTaskVisible = ref(false)
@@ -90,6 +98,13 @@
   function addNewTask() {
     // Logic to add a new task goes here
     closeAddTaskForm()
+  }
+
+  function goToBacklog() {
+    router.push({
+      name: 'Backlog',
+      params: { projectId }
+    })
   }
 
   onMounted(() => {
