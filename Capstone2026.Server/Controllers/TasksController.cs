@@ -97,6 +97,7 @@ namespace Capstone2026.Server.Controllers
             // Find the existing project and its backlog.
             var project = await _context.Projects
                 .Include(project => project.Backlog)
+                .Include(project => project.Boards)
                 .FirstOrDefaultAsync(project => project.ProjectId == projectId);
 
             if (project == null)

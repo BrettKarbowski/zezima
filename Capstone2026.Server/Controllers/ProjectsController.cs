@@ -49,7 +49,9 @@ namespace Capstone2026.Server.Controllers
 
             var board = new Board
             {
-                ProjectId = project.ProjectId
+                ProjectId = project.ProjectId,
+                Name = $"{project.Name} Board",
+                IsArchived = false
             };
 
             _context.Boards.Add(board);

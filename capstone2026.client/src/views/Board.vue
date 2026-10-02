@@ -98,14 +98,14 @@
   function addNewTask() {
     // Logic to add a new task goes here
     closeAddTaskForm()
-  }
+}
 
-  function goToBacklog() {
-    router.push({
-      name: 'Backlog',
-      params: { projectId }
-    })
-  }
+function goToBacklog() {
+  router.push({
+    name: 'Backlog',
+    params: { projectId }
+  })
+}
 
   onMounted(() => {
     taskStore.fetchTasks(projectId)
