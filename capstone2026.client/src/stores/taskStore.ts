@@ -44,7 +44,7 @@ export const useTaskStore = defineStore('tasks', {
       taskDetails?: {
         status?: string
         priority?: string
-        issueType?: string
+        taskType?: string
       }
     }) {
       this.loading = true

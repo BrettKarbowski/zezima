@@ -71,6 +71,7 @@ export const useProjectStore = defineStore('project', () => {
     projects,
     currentProject,
     loading,
+    error,
     fetchOneProject,
     fetchUsersProjects,
     createProject

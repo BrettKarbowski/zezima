@@ -23,21 +23,6 @@ namespace Capstone2026.Server.Controllers
             _userManager = userManager;
         }
 
-        // eventually remove this endpoint, as it is not a good idea to allow users to retrieve all tasks in the system.
-        // GET: /api/tasks
-        [HttpGet]
-        public async Task<IActionResult> GetTasks()
-        {
-            // Logic to retrieve all tasks from the database or any data source
-            var tasks = await _context.Tasks
-                .Include(task => task.Assignments)
-                    .ThenInclude(assignment => assignment.User)
-                .OrderBy(task => task.TaskId)
-                .ToListAsync();
-
-            return Ok(tasks);
-        }
-
         // Note: For now, since project creation hasn't been setup, pretend that all taskIDs are globally unique.
         // GET: /api/tasks/:taskId
         [HttpGet("{taskId}")]
@@ -68,7 +53,15 @@ namespace Capstone2026.Server.Controllers
                 createdAt = task.CreatedAt,
                 lastUpdatedAt = task.LastUpdatedAt,
                 isArchived = task.IsArchived,
-                assignments = task.Assignments
+                assignments = task.Assignments.Select(a => new
+                {
+                    taskId = a.TaskId,
+                    userId = a.UserId,
+                    username = a.User != null
+                        ? a.User.UserName
+                        : string.Empty,
+                    assignedAt = a.AssignedAt
+                })
             });
         }
 
@@ -110,8 +103,16 @@ namespace Capstone2026.Server.Controllers
                 return BadRequest("The project does not have a backlog.");
             }
 
+            var board = project.Boards.FirstOrDefault();
+
+            if (board == null)
+            {
+                return BadRequest("The project does not have any boards.");
+            }
+
             // Automatically attach the task to the project's backlog.
             task.BacklogId = project.Backlog.BacklogId;
+            task.BoardId = board.BoardId;
 
             // Assign authenticated user as creator
             task.CreatedById = user.Id;
@@ -346,6 +347,27 @@ namespace Capstone2026.Server.Controllers
                 .Include(t => t.Assignments)
                     .ThenInclude(a => a.User)
                 .OrderBy(t => t.TaskId)
+                .Select(t => new {
+                    taskId = t.TaskId,
+                    backlogId = t.BacklogId,
+                    boardId = t.BoardId,
+                    createdById = t.CreatedById,
+                    title = t.Title,
+                    description = t.Description,
+                    taskDetails = t.TaskDetails,
+                    revisionHistory = t.RevisionHistory,
+                    attachments = t.Attachments,
+                    createdAt = t.CreatedAt,
+                    lastUpdatedAt = t.LastUpdatedAt,
+                    isArchived = t.IsArchived,
+                    assignments = t.Assignments.Select(a => new {
+                        taskId = a.TaskId,
+                        userId = a.UserId,
+                        username = a.User != null ? a.User.UserName
+                    : string.Empty,
+                        assignedAt = a.AssignedAt
+                    })
+                })
                 .ToListAsync();
 
             return Ok(tasks);
