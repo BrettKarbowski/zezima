@@ -234,32 +234,50 @@
                   Assignees
                 </div>
 
-                <div v-if="task.assignments?.length"
-                     class="sidebar-assignees">
+                <!-- Edit mode -->
+                <v-autocomplete v-if="isEditing"
+                                v-model="editAssigneeIds"
+                                :items="userOptions"
+                                item-title="username"
+                                item-value="userId"
+                                label="Assign users"
+                                placeholder="Select users..."
+                                variant="outlined"
+                                density="comfortable"
+                                multiple
+                                chips
+                                closable-chips
+                                hide-details />
 
-                  <div v-for="assignment in task.assignments"
-                       :key="assignment.userId"
-                       class="sidebar-assignee">
+                <!-- View mode -->
+                <template v-else>
 
-                    <v-avatar size="28"
-                              color="primary">
+                  <div v-if="task.assignments?.length"
+                       class="sidebar-assignees">
 
-                      {{ getInitials(assignment.username) }}
+                    <div v-for="assignment in task.assignments"
+                         :key="assignment.userId"
+                         class="sidebar-assignee">
 
-                    </v-avatar>
+                      <v-avatar size="28"
+                                color="primary">
+                        {{ getInitials(assignment.user.username) }}
+                      </v-avatar>
 
-                    <span>
-                      {{ assignment.username }}
-                    </span>
+                      <span>
+                        {{ assignment.user.username }}
+                      </span>
+
+                    </div>
 
                   </div>
 
-                </div>
+                  <span v-else
+                        class="empty-text">
+                    Unassigned
+                  </span>
 
-                <span v-else
-                      class="empty-text">
-                  Unassigned
-                </span>
+                </template>
 
               </div>
 
@@ -382,8 +400,10 @@
   import { computed, onMounted, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useTaskStore } from '@/stores/taskStore'
+  import axios from 'axios'
   import type { Task } from '@/models/Task'
   import type { TaskComment } from '@/models/TaskComment'
+  import type { UserOption } from '@/models/UserOption'
 
   const route = useRoute()
   const router = useRouter()
@@ -401,6 +421,7 @@
   const editStatus = ref('')
   const editPriority = ref('')
   const editTaskType = ref('')
+  const editAssigneeIds = ref<number[]>([])
 
   const newComment = ref('')
   const replyingTo = ref<TaskComment | null>(null)
@@ -423,6 +444,8 @@
     { label: 'Bug', value: 'bug' },
     { label: 'Feature', value: 'feature' }
   ]
+
+  const userOptions = ref<UserOption[]>([])
 
   const creatorName = computed(() => {
     return `User #${task.value?.createdById ?? ''}`
@@ -545,6 +568,11 @@
     editTaskType.value =
       task.value.taskDetails?.taskType ?? 'task'
 
+    editAssigneeIds.value =
+      task.value.assignments?.map(
+        assignment => assignment.userId
+      ) ?? []
+
     isEditing.value = true
   }
 
@@ -566,6 +594,11 @@
 
     editTaskType.value =
       task.value.taskDetails?.taskType ?? 'task'
+
+    editAssigneeIds.value =
+      task.value.assignments?.map(
+        assignment => assignment.userId
+      ) ?? []
 
     isEditing.value = false
   }
@@ -593,9 +626,7 @@
             taskType: editTaskType.value
           },
 
-          assigneeIds: task.value.assignments.map(
-            assignment => assignment.userId
-          )
+          assigneeIds: editAssigneeIds.value
         }
       )
 
@@ -753,7 +784,18 @@
     }
   }
 
-  onMounted(loadTask)
+  async function loadUsers() {
+    const response = await axios.get<UserOption[]>('/api/users')
+
+    userOptions.value = response.data
+  }
+
+  onMounted(async () => {
+    await Promise.all([
+      loadTask(),
+      loadUsers()
+    ])
+  })
 
 </script>
 
