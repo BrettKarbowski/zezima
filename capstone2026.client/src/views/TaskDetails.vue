@@ -8,7 +8,7 @@
         <v-btn variant="text"
                prepend-icon="mdi-arrow-left"
                @click="goBack">
-          Back to Backlog
+          Go Back
         </v-btn>
 
         <div class="task-header-actions">
@@ -666,7 +666,7 @@
   }
 
   function goBack() {
-    router.push('/backlog')
+    router.go(-1)
   }
 
   async function loadTask() {
