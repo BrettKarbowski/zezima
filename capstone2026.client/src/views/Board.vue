@@ -2,12 +2,8 @@
   <header class="app-header">
     <div class="header-content">
       <h1><span>Board</span></h1>
-      <button
-              class="add-task-btn"
-              type="button"
-              @click="goToBacklog">
-        Backlog
-      </button>
+
+      <ProjectViewNav />
 
       <button id="addTaskBtn" class="add-task-btn" @click="showAddTask">Add Task</button>
     </div>
@@ -62,6 +58,7 @@
   import TaskBoard from '@/components/tasks/TaskBoard.vue'
   import TaskCard from '@/components/tasks/TaskCard.vue'
   import { useTaskStore } from '@/stores/taskStore'
+  import ProjectViewNav from '@/components/ProjectViewNav.vue'
   
   const route = useRoute()
   const router = useRouter()
@@ -98,13 +95,6 @@
   function addNewTask() {
     // Logic to add a new task goes here
     closeAddTaskForm()
-}
-
-function goToBacklog() {
-  router.push({
-    name: 'Backlog',
-    params: { projectId }
-  })
 }
 
   onMounted(() => {
