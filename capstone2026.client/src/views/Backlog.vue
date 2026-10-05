@@ -1,7 +1,9 @@
 <template>
   <header class="app-header">
     <div class="header-content">
-      <h1>Zezima <span>Backlog</span></h1>
+      <h1><span>Backlog</span></h1>
+
+      <ProjectViewNav />
 
       <button class="add-task-btn" @click="showAddTask">
         Add Task
@@ -139,6 +141,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
   import { useTaskStore } from '@/stores/taskStore'
+  import ProjectViewNav from '@/components/ProjectViewNav.vue'
 
   const route = useRoute()
   const router = useRouter()
@@ -180,7 +183,7 @@
     }
   }) {
     try {
-      await taskStore.createTask(task)
+      await taskStore.createTask(projectId, task)
       closeAddTaskForm()
     } catch (error) {
       console.error('Failed to create task:', error)
@@ -234,7 +237,7 @@
   }
 
   onMounted(() => {
-    taskStore.fetchTasks()
+    taskStore.fetchTasks(projectId)
   })
 </script>
 

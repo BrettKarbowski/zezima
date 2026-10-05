@@ -9,7 +9,7 @@
         public bool IsArchived { get; set; }
 
         // Relationships
-        public Backlog Backlog { get; set; } = null!;
+        public Backlog? Backlog { get; set; }
         public ICollection<ProjectMember> Members { get; set; } = new List<ProjectMember>();
         public ICollection<Board> Boards { get; set; } = new List<Board>();
     }
