@@ -57,10 +57,12 @@ namespace Capstone2026.Server.Controllers
                 {
                     taskId = a.TaskId,
                     userId = a.UserId,
-                    username = a.User != null
-                        ? a.User.UserName
-                        : string.Empty,
-                    assignedAt = a.AssignedAt
+                    assignedAt = a.AssignedAt,
+                    user = new
+                    {
+                        userId = a.User.Id,
+                        username = a.User.UserName ?? string.Empty
+                    }
                 })
             });
         }
@@ -275,10 +277,13 @@ namespace Capstone2026.Server.Controllers
                 {
                     taskId = a.TaskId,
                     userId = a.UserId,
-                    username = a.User != null
-                        ? a.User.UserName
-                        : string.Empty,
-                    assignedAt = a.AssignedAt
+                    assignedAt = a.AssignedAt,
+
+                    user = new
+                    {
+                        userId = a.User.Id,
+                        username = a.User.UserName ?? string.Empty
+                    }
                 })
             });
         }

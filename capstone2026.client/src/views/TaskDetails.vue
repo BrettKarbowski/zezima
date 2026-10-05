@@ -234,32 +234,50 @@
                   Assignees
                 </div>
 
-                <div v-if="task.assignments?.length"
-                     class="sidebar-assignees">
+                <!-- Edit mode -->
+                <v-autocomplete v-if="isEditing"
+                                v-model="editAssigneeIds"
+                                :items="userOptions"
+                                item-title="username"
+                                item-value="userId"
+                                label="Assign users"
+                                placeholder="Select users..."
+                                variant="outlined"
+                                density="comfortable"
+                                multiple
+                                chips
+                                closable-chips
+                                hide-details />
 
-                  <div v-for="assignment in task.assignments"
-                       :key="assignment.userId"
-                       class="sidebar-assignee">
+                <!-- View mode -->
+                <template v-else>
 
-                    <v-avatar size="28"
-                              color="primary">
+                  <div v-if="task.assignments?.length"
+                       class="sidebar-assignees">
 
-                      {{ getInitials(assignment.username) }}
+                    <div v-for="assignment in task.assignments"
+                         :key="assignment.userId"
+                         class="sidebar-assignee">
 
-                    </v-avatar>
+                      <v-avatar size="28"
+                                color="primary">
+                        {{ getInitials(assignment.user.username) }}
+                      </v-avatar>
 
-                    <span>
-                      {{ assignment.username }}
-                    </span>
+                      <span>
+                        {{ assignment.user.username }}
+                      </span>
+
+                    </div>
 
                   </div>
 
-                </div>
+                  <span v-else
+                        class="empty-text">
+                    Unassigned
+                  </span>
 
-                <span v-else
-                      class="empty-text">
-                  Unassigned
-                </span>
+                </template>
 
               </div>
 
@@ -268,6 +286,92 @@
           </v-col>
 
         </v-row>
+
+        <!-- Comments -->
+        <section class="task-section comments-section">
+
+          <!-- Comments Heading -->
+          <div class="section-heading">
+            <h2>Comments</h2>
+          </div>
+
+          <div v-if="orderedComments.length"
+               class="comments-list">
+
+            <div v-for="item in orderedComments"
+                 :key="item.comment.commentId"
+                 class="comment"
+                 :style="{
+                marginLeft: `${item.depth * 40}px`
+              }">
+
+              <div class="comment-header">
+                <v-avatar size="32"
+                          color="primary">
+                  {{ getInitials(item.comment.username) }}
+                </v-avatar>
+
+                <div class="comment-author">
+
+                  <strong>
+                    {{ item.comment.username }}
+                  </strong>
+
+                  <span>
+                    {{ formatDate(item.comment.createdAt) }}
+                  </span>
+
+                </div>
+
+              </div>
+
+              <div class="comment-body">
+                {{ item.comment.content }}
+              </div>
+
+              <v-btn variant="text"
+                     size="small"
+                     prepend-icon="mdi-reply"
+                     @click="replyToComment(item.comment)">
+                Reply
+              </v-btn>
+            </div>
+          </div>
+
+          <div v-else
+               class="empty-text comments-empty">
+            No comments yet.
+          </div>
+
+          <div class="comment-editor">
+            <div v-if="replyingTo"
+                 class="replying-to">
+              <span> Replying to {{ replyingTo.username }}</span>
+
+              <v-btn variant="text"
+                     size="small"
+                     @click="cancelReply">
+                Cancel
+              </v-btn>
+            </div>
+
+            <v-textarea v-model="newComment"
+                        label="Write a comment..."
+                        variant="outlined"
+                        rows="3"
+                        auto-grow
+                        hide-details />
+
+            <div class="comment-actions">
+              <v-btn color="primary"
+                     prepend-icon="mdi-comment-plus"
+                     :disabled="!newComment.trim()"
+                     @click="addComment">
+                Add Comment
+              </v-btn>
+            </div>
+          </div>
+        </section>
 
       </template>
 
@@ -296,7 +400,10 @@
   import { computed, onMounted, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useTaskStore } from '@/stores/taskStore'
+  import axios from 'axios'
   import type { Task } from '@/models/Task'
+  import type { TaskComment } from '@/models/TaskComment'
+  import type { UserOption } from '@/models/UserOption'
 
   const route = useRoute()
   const router = useRouter()
@@ -314,6 +421,10 @@
   const editStatus = ref('')
   const editPriority = ref('')
   const editTaskType = ref('')
+  const editAssigneeIds = ref<number[]>([])
+
+  const newComment = ref('')
+  const replyingTo = ref<TaskComment | null>(null)
 
   const statusOptions = [
     { label: 'To Do', value: 'toDo' },
@@ -334,8 +445,108 @@
     { label: 'Feature', value: 'feature' }
   ]
 
+  const userOptions = ref<UserOption[]>([])
+
   const creatorName = computed(() => {
     return `User #${task.value?.createdById ?? ''}`
+  })
+
+  /*
+   * Flatten the comment tree while preserving the actual
+   * parent/child relationship.
+   *
+   * Example:
+   *
+   * Root
+   *   Reply
+   *     Reply to Reply
+   *       Reply to Reply
+   *   Reply
+   *
+   * Each item gets a depth that is used by the template
+   * to visually indent it.
+   */
+  const orderedComments = computed(() => {
+    const comments = task.value?.comments ?? []
+
+    if (!comments.length) {
+      return []
+    }
+
+    const commentsById = new Map<string, TaskComment>()
+
+    for (const comment of comments) {
+      commentsById.set(comment.commentId, comment)
+    }
+
+    const childrenByParent = new Map<string, TaskComment[]>()
+
+    for (const comment of comments) {
+      if (!comment.parentCommentId) {
+        continue
+      }
+
+      const children =
+        childrenByParent.get(comment.parentCommentId) ?? []
+
+      children.push(comment)
+
+      childrenByParent.set(
+        comment.parentCommentId,
+        children
+      )
+    }
+
+    const result: {
+      comment: TaskComment
+      depth: number
+    }[] = []
+
+    const visited = new Set<string>()
+
+    function addComment(
+      comment: TaskComment,
+      depth: number
+    ) {
+      if (visited.has(comment.commentId)) {
+        return
+      }
+
+      visited.add(comment.commentId)
+
+      result.push({
+        comment,
+        depth
+      })
+
+      const replies =
+        childrenByParent.get(comment.commentId) ?? []
+
+      for (const reply of replies) {
+        addComment(reply, depth + 1)
+      }
+    }
+
+    /*
+     * Start with comments that have no parent.
+     */
+    for (const comment of comments) {
+      if (comment.parentCommentId === null) {
+        addComment(comment, 0)
+      }
+    }
+
+    /*
+     * If a comment references a parent that doesn't exist,
+     * still display it instead of silently losing it.
+     */
+    for (const comment of comments) {
+      if (!visited.has(comment.commentId)) {
+        addComment(comment, 0)
+      }
+    }
+
+    return result
   })
 
   function startEditing() {
@@ -356,6 +567,11 @@
 
     editTaskType.value =
       task.value.taskDetails?.taskType ?? 'task'
+
+    editAssigneeIds.value =
+      task.value.assignments?.map(
+        assignment => assignment.userId
+      ) ?? []
 
     isEditing.value = true
   }
@@ -378,6 +594,11 @@
 
     editTaskType.value =
       task.value.taskDetails?.taskType ?? 'task'
+
+    editAssigneeIds.value =
+      task.value.assignments?.map(
+        assignment => assignment.userId
+      ) ?? []
 
     isEditing.value = false
   }
@@ -405,9 +626,7 @@
             taskType: editTaskType.value
           },
 
-          assigneeIds: task.value.assignments.map(
-            assignment => assignment.userId
-          )
+          assigneeIds: editAssigneeIds.value
         }
       )
 
@@ -510,7 +729,73 @@
     }
   }
 
-  onMounted(loadTask)
+  function replyToComment(comment: TaskComment) {
+    replyingTo.value = comment
+    newComment.value = ''
+  }
+
+  function cancelReply() {
+    replyingTo.value = null
+    newComment.value = ''
+  }
+
+  async function addComment() {
+    if (!task.value) {
+      return
+    }
+
+    const text = newComment.value.trim()
+
+    if (!text) {
+      return
+    }
+
+    try {
+      const comment = await taskStore.addComment(
+        task.value.taskId,
+        text,
+        replyingTo.value?.commentId ?? null
+      )
+
+      /*
+       * Add the server-generated comment to the page.
+       */
+      if (!task.value.comments) {
+        task.value.comments = []
+      }
+
+      if (
+        !task.value.comments.some(
+          existing =>
+            existing.commentId === comment.commentId
+        )
+      ) {
+        task.value.comments.push(comment)
+      }
+
+      newComment.value = ''
+      replyingTo.value = null
+
+    } catch (error) {
+      console.error(
+        'Failed to add comment:',
+        error
+      )
+    }
+  }
+
+  async function loadUsers() {
+    const response = await axios.get<UserOption[]>('/api/users')
+
+    userOptions.value = response.data
+  }
+
+  onMounted(async () => {
+    await Promise.all([
+      loadTask(),
+      loadUsers()
+    ])
+  })
 
 </script>
 
@@ -681,6 +966,84 @@
       margin: 0;
       color: #eef1f8;
     }
+
+  .comments-section {
+    margin-top: 12px;
+  }
+
+  .comments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .comment {
+    padding: 16px;
+    background: #161c2c;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+  }
+
+  .comment-reply {
+    margin-left: 40px;
+    border-left: 3px solid #8b7cf6;
+  }
+
+  .comment-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .comment-author {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+    .comment-author strong {
+      color: #eef1f8;
+      font-size: 13px;
+    }
+
+    .comment-author span {
+      color: #697493;
+      font-size: 11px;
+    }
+
+  .comment-body {
+    margin-top: 12px;
+    color: #c2c9dc;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+
+  .comment-editor {
+    margin-top: 20px;
+  }
+
+  .comment-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+  }
+
+  .replying-to {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    background: #1a2136;
+    border-radius: 6px;
+    color: #9aa4c2;
+    font-size: 12px;
+  }
+
+  .comments-empty {
+    margin-bottom: 16px;
+  }
 
   @media (max-width: 960px) {
     .header-inner {
