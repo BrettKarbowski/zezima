@@ -165,8 +165,6 @@
     margin: 0 auto;
 
     overflow-x: auto;
-    overflow-y: hidden;
-
     align-items: flex-start;
   }
 
