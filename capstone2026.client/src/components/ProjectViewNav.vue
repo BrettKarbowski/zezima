@@ -49,7 +49,7 @@
 <style scoped>
   .project-view-nav {
     display: flex;
-    gap: 20px;
+    gap: 10px;
   }
 
   .project-view-nav button {

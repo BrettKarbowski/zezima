@@ -3,9 +3,11 @@
     <div class="header-content">
       <h1><span>Board</span></h1>
 
-      <ProjectViewNav />
+      <div class="header-actions">
+        <ProjectViewNav />
 
-      <button id="addTaskBtn" class="add-task-btn" @click="showAddTask">Add Task</button>
+        <button id="addTaskBtn" class="add-task-btn" @click="showAddTask">Add Task</button>
+      </div>
     </div>
   </header>
 
@@ -120,6 +122,12 @@
     max-width: 1600px;
     margin: 0 auto;
     padding: 18px 32px;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
 
   .header-left {
