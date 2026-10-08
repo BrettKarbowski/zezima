@@ -42,7 +42,12 @@
     border: 1px solid #2e3856;
     display: flex;
     flex-direction: column;
-    min-height: 500px;
+
+    min-width: 340px;
+    width: 340px;
+    height: 650px;
+    flex-shrink: 0;
+    overflow: hidden;
   }
 
   .column-header {
@@ -100,7 +105,8 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    min-height: 100px;
+    min-height: 0;
+    overflow-y: auto;
     transition: all 0.25s ease;
   }
 
@@ -110,3 +116,4 @@
       border-radius: 10px;
     }
 </style>
+<a href="TaskBoard.vue">TaskBoard.vue</a>

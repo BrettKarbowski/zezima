@@ -157,39 +157,17 @@
   }
 
   .board {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 22px;
+    display: flex;
+    flex-direction: row;
+    gap: 20px;
     padding: 28px 32px;
     width: 100%;
-    max-width: 1600px;
     margin: 0 auto;
-  }
 
-  @media (max-width: 1000px) {
-    .board {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
+    overflow-x: auto;
+    overflow-y: hidden;
 
-  @media (max-width: 600px) {
-    .board {
-      grid-template-columns: 1fr;
-      padding: 20px 16px;
-    }
-
-    .header-content {
-      padding: 14px 16px;
-    }
-
-    .app-header {
-      font-size: 18px;
-    }
-
-    .add-task-btn {
-      padding: 8px 14px;
-      font-size: 13px;
-  }
+    align-items: flex-start;
   }
 
   .btn-primary {
