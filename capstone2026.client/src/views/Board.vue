@@ -103,6 +103,8 @@
 </script>
 
 <style scoped>
+  /* Modify for horizontal instead of vertical */
+
   .app-header {
     background: #161c2c;
     border-bottom: 1px solid #2e3856;
