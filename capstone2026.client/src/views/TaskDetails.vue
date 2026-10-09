@@ -850,9 +850,13 @@
   async function downloadAttachment(attachment: TaskAttachment) {
     if (task.value) {
       try {
-        const response = await axios.get(`api/tasks/${task.value.taskId}/attachments/${attachment.attachmentId}`, {
-          responseType: 'blob'
-        })
+        const response = await axios.get(
+          `/api/tasks/${task.value.taskId}/attachments/${attachment.attachmentId}`,
+          {
+            responseType: 'blob',
+            withCredentials: true
+          }
+        )
 
         const url = URL.createObjectURL(response.data)
         const link = document.createElement('a')
