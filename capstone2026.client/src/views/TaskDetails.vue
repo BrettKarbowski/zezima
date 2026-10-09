@@ -767,6 +767,10 @@
     try {
       saving.value = true
 
+      const existingTask = task.value
+      const existingAttachments = [...(existingTask.attachments ?? [])]
+      const existingComments = [...(existingTask.comments ?? [])]
+
       const updatedTask = await taskStore.updateTask(
         task.value.taskId,
         {
@@ -786,9 +790,12 @@
         }
       )
 
-      task.value = updatedTask
-
-      task.value!.attachments ??= []
+      task.value = {
+        ...existingTask,
+        ...updatedTask,
+        attachments: existingAttachments,
+        comments: updatedTask.comments ?? existingComments
+      }
 
       for (const file of selectedFiles.value) {
         const formData = new FormData()
@@ -797,6 +804,7 @@
 
         const response = await axios.post<TaskAttachment>(`/api/tasks/${task.value!.taskId}/attachments`, formData)
 
+        task.value!.attachments ??= []
         task.value!.attachments.push(response.data)
       }
 

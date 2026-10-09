@@ -430,32 +430,34 @@ namespace Capstone2026.Server.Controllers
                 .Include(t => t.Assignments)
                     .ThenInclude(a => a.User)
                 .OrderBy(t => t.TaskId)
-                .Select(t => new
-                {
-                    taskId = t.TaskId,
-                    backlogId = t.BacklogId,
-                    boardId = t.BoardId,
-                    createdById = t.CreatedById,
-                    title = t.Title,
-                    description = t.Description,
-                    taskDetails = t.TaskDetails,
-                    revisionHistory = t.RevisionHistory,
-                    attachments = t.Attachments,
-                    createdAt = t.CreatedAt,
-                    lastUpdatedAt = t.LastUpdatedAt,
-                    isArchived = t.IsArchived,
-                    assignments = t.Assignments.Select(a => new
-                    {
-                        taskId = a.TaskId,
-                        userId = a.UserId,
-                        username = a.User != null ? a.User.UserName
-                    : string.Empty,
-                        assignedAt = a.AssignedAt
-                    })
-                })
                 .ToListAsync();
 
-            return Ok(tasks);
+            var result = tasks.Select(t => new
+            {
+                taskId = t.TaskId,
+                backlogId = t.BacklogId,
+                boardId = t.BoardId,
+                createdById = t.CreatedById,
+                title = t.Title,
+                description = t.Description,
+                taskDetails = t.TaskDetails,
+                revisionHistory = t.RevisionHistory,
+                attachments = ReadAttachmentMetadata(t)
+                        .Select(a => ToAttachmentResponse(t.TaskId, a))
+                        .ToList(),
+                createdAt = t.CreatedAt,
+                lastUpdatedAt = t.LastUpdatedAt,
+                isArchived = t.IsArchived,
+                assignments = t.Assignments.Select(a => new
+                {
+                    taskId = a.TaskId,
+                    userId = a.UserId,
+                    username = a.User != null ? a.User.UserName : string.Empty,
+                    assignedAt = a.AssignedAt
+                }).ToList()
+            });
+
+            return Ok(result);
         }
 
         // POST: /api/tasks/{taskId}/attachments
