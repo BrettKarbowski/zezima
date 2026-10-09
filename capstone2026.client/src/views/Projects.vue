@@ -134,7 +134,6 @@
 	h1 { margin: 0; font-size: 30px; }
 	.subtitle { margin: 8px 0 0; color: #9aa4c2; }
 
-	.primary-button,
 	.open-button {
 		border: 0;
 		border-radius: 5px;
@@ -143,12 +142,22 @@
 		font-weight: 600;
 	}
 
-	.primary-button {
-		flex: 0 0 auto;
-		padding: 10px 16px;
-		background: #51cfb2;
-		color: #10221f;
-	}
+  .primary-button {
+    background: linear-gradient(135deg, #8b7cf6, #6f5cf0);
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(139, 124, 246, 0.5);
+    transition: all 0.25s ease;
+  }
+  .primary-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(139, 124, 246, 0.5);
+  }
 
 	.primary-button:disabled { cursor: wait; opacity: 0.65; }
 
