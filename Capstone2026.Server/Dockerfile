@@ -21,6 +21,8 @@ WORKDIR /app
 
 COPY --from=build /app .
 
+RUN mkdir -p /app/storage \ && chown -R $APP_UID:$APP_UID /app/storage
+
 USER $APP_UID
 
 ENTRYPOINT ["dotnet", "Capstone2026.Server.dll"]

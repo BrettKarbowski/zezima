@@ -140,6 +140,141 @@
 
             </section>
 
+            <!-- Attachments -->
+            <section class="task-section attachments-section">
+
+              <div class="section-header">
+                <h2>Attachments</h2>
+              </div>
+
+              <!-- Existing attachments -->
+              <div v-if="visibleAttachments.length > 0"
+                   class="attachments-list">
+
+                <div v-for="attachment in visibleAttachments"
+                     :key="attachment.attachmentId"
+                     class="attachment-item">
+
+                  <div class="attachment-icon">
+                    <v-icon>
+                      {{ getAttachmentIcon(attachment.contentType) }}
+                    </v-icon>
+                  </div>
+
+                  <div class="attachment-info">
+
+                    <div class="attachment-name">
+                      {{ attachment.fileName }}
+                    </div>
+
+                    <div class="attachment-meta">
+                      {{ formatFileSize(attachment.fileSize) }}
+
+                      <span v-if="attachment.uploadedAt">
+                        • {{ formatDate(attachment.uploadedAt) }}
+                      </span>
+                    </div>
+
+                  </div>
+
+                  <div class="attachment-actions">
+
+                    <v-btn icon="mdi-download"
+                           variant="text"
+                           size="small"
+                           title="Download attachment"
+                           @click="downloadAttachment(attachment)" />
+
+                    <v-btn v-if="isEditing"
+                           icon="mdi-delete"
+                           variant="text"
+                           size="small"
+                           title="Remove attachment"
+                           @click="markAttachmentForRemoval(attachment)" />
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              <!-- No attachments -->
+              <div v-else
+                   class="no-attachments">
+                No attachments available.
+              </div>
+
+              <!-- Attachments marked for deletion -->
+              <div v-if="isEditing && attachmentsToRemove.length > 0"
+                   class="pending-removals">
+
+                <h3>Attachments to remove</h3>
+
+                <div v-for="attachment in attachmentsToRemove"
+                     :key="attachment.attachmentId"
+                     class="pending-removal-item">
+
+                  <span>
+                    {{ attachment.fileName }}
+                  </span>
+
+                  <v-btn size="small"
+                         variant="text"
+                         prepend-icon="mdi-undo"
+                         @click="undoAttachmentRemoval(attachment)">
+                    Undo
+                  </v-btn>
+
+                </div>
+
+              </div>
+
+              <!-- New attachments -->
+              <div v-if="isEditing"
+                   class="new-attachments">
+
+                <v-file-input v-model="selectedFiles"
+                              label="Add attachments"
+                              prepend-icon="mdi-paperclip"
+                              variant="outlined"
+                              multiple
+                              show-size
+                              hide-details />
+
+                <div v-if="selectedFiles.length > 0"
+                     class="selected-files">
+
+                  <div v-for="(file, index) in selectedFiles"
+                       :key="`${file.name}-${index}`"
+                       class="selected-file">
+
+                    <div class="selected-file-info">
+
+                      <v-icon>
+                        {{ getAttachmentIcon(file.type) }}
+                      </v-icon>
+
+                      <span>{{ file.name }}</span>
+
+                      <span class="file-size">
+                        {{ formatFileSize(file.size) }}
+                      </span>
+
+                    </div>
+
+                    <v-btn icon="mdi-close"
+                           variant="text"
+                           size="small"
+                           @click="removeSelectedFile(index)" />
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </section>
+
           </v-col>
 
           <!-- Sidebar -->
@@ -403,6 +538,7 @@
   import axios from 'axios'
   import type { Task } from '@/models/Task'
   import type { TaskComment } from '@/models/TaskComment'
+  import type { TaskAttachment } from '@/models/TaskAttachment'
   import type { UserOption } from '@/models/UserOption'
 
   const route = useRoute()
@@ -426,6 +562,9 @@
   const newComment = ref('')
   const replyingTo = ref<TaskComment | null>(null)
 
+  const selectedFiles = ref<File[]>([])
+  const attachmentsToRemove = ref<TaskAttachment[]>([])
+
   const statusOptions = [
     { label: 'To Do', value: 'toDo' },
     { label: 'In Progress', value: 'inProgress' },
@@ -444,6 +583,21 @@
     { label: 'Bug', value: 'bug' },
     { label: 'Feature', value: 'feature' }
   ]
+
+  // Attachments section
+
+  // Return all attachments that are not marked for removal to be displayed on the page
+  const visibleAttachments = computed(() => {
+    if (!task.value?.attachments) {
+      return []
+    }
+
+    const removedIds = new Set(
+      attachmentsToRemove.value.map(attachment => attachment.attachmentId)
+    )
+
+    return task.value.attachments.filter(attachment => !removedIds.has(attachment.attachmentId))
+  })
 
   const userOptions = ref<UserOption[]>([])
 
@@ -569,10 +723,11 @@
       task.value.taskDetails?.taskType ?? 'task'
 
     editAssigneeIds.value =
-      task.value.assignments?.map(
-        assignment => assignment.userId
-      ) ?? []
+      task.value.assignments?.map(assignment => assignment.userId) ?? []
 
+    selectedFiles.value = []
+    attachmentsToRemove.value = []
+   
     isEditing.value = true
   }
 
@@ -596,20 +751,25 @@
       task.value.taskDetails?.taskType ?? 'task'
 
     editAssigneeIds.value =
-      task.value.assignments?.map(
-        assignment => assignment.userId
-      ) ?? []
+      task.value.assignments?.map(assignment => assignment.userId) ?? []
+
+    selectedFiles.value = []
+    attachmentsToRemove.value = []
 
     isEditing.value = false
   }
 
   async function saveTask() {
-    if (!task.value) {
+    if (!task.value || saving.value) {
       return
     }
 
     try {
       saving.value = true
+
+      const existingTask = task.value
+      const existingAttachments = [...(existingTask.attachments ?? [])]
+      const existingComments = [...(existingTask.comments ?? [])]
 
       const updatedTask = await taskStore.updateTask(
         task.value.taskId,
@@ -630,7 +790,32 @@
         }
       )
 
-      task.value = updatedTask
+      task.value = {
+        ...existingTask,
+        ...updatedTask,
+        attachments: existingAttachments,
+        comments: updatedTask.comments ?? existingComments
+      }
+
+      for (const file of selectedFiles.value) {
+        const formData = new FormData()
+
+        formData.append('file', file)
+
+        const response = await axios.post<TaskAttachment>(`/api/tasks/${task.value!.taskId}/attachments`, formData)
+
+        task.value!.attachments ??= []
+        task.value!.attachments.push(response.data)
+      }
+
+      for (const attachment of attachmentsToRemove.value) {
+        const response = await axios.delete<TaskAttachment[]>(`/api/tasks/${task.value!.taskId}/attachments/${attachment.attachmentId}`)
+
+        task.value!.attachments = response.data
+      }
+
+      selectedFiles.value = []
+      attachmentsToRemove.value = []
 
       isEditing.value = false
 
@@ -641,6 +826,87 @@
       )
     } finally {
       saving.value = false
+    }
+  }
+
+  // Add attachments to the list of attachments to be removed if they haven't already been added
+  function markAttachmentForRemoval(attachment: TaskAttachment) {
+    if (attachmentsToRemove.value.some(item => item.attachmentId === attachment.attachmentId)) {
+      return
+    }
+
+    attachmentsToRemove.value.push(attachment)
+  }
+
+  // Remove selected attachment from the list of attachments to be removed
+  function undoAttachmentRemoval(attachment: TaskAttachment) {
+    attachmentsToRemove.value = attachmentsToRemove.value.filter(item => item.attachmentId !== attachment.attachmentId)
+  }
+
+  function removeSelectedFile(index: number) {
+    selectedFiles.value.splice(index, 1)
+  }
+
+  async function downloadAttachment(attachment: TaskAttachment) {
+    if (task.value) {
+      try {
+        const response = await axios.get(
+          `/api/tasks/${task.value.taskId}/attachments/${attachment.attachmentId}`,
+          {
+            responseType: 'blob',
+            withCredentials: true
+          }
+        )
+
+        const url = URL.createObjectURL(response.data)
+        const link = document.createElement('a')
+
+        link.href = url
+        link.download = attachment.fileName
+
+        document.body.appendChild(link)
+
+        link.click()
+        link.remove()
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      } catch (error) {
+        console.error('Failed to download attachment:', error)
+      }
+    }
+  }
+
+  function getAttachmentIcon(contentType: string) {
+    if (contentType.startsWith('image/')) {
+      return 'mdi-file-image'
+    } else if (contentType.startsWith('video/')) {
+      return 'mdi-file-video'
+    } else if (contentType.startsWith('audio/')) {
+      return 'mdi-file-music'
+    } else if (contentType === 'application/pdf') {
+      return 'mdi-file-pdf'
+    } else if (contentType.startsWith('text/')) {
+      return 'mdi-file-document-outline'
+    } else if (
+      contentType === 'application/zip' ||
+      contentType === 'application/x-rar-compressed' ||
+      contentType === 'application/x-7z-compressed'
+    ) {
+      return 'mdi-folder-zip'
+    } else {
+      return 'mdi-file-outline'
+    }
+  }
+
+  function formatFileSize(size: number) {
+    if (size < 1024) {
+      return `${size} B`
+    } else if (size < 1024 ** 2) {
+      return `${(size / 1024).toFixed(1)} KB`
+    } else if (size < 1024 ** 3) {
+      return `${(size / (1024 ** 2)).toFixed(1)} MB`
+    } else {
+      return `${(size / (1024 ** 3)).toFixed(1)} GB`
     }
   }
 
