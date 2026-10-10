@@ -1,11 +1,12 @@
 using Capstone2026.Server.Data;
+using Capstone2026.Server.DTOs;
 using Capstone2026.Server.Models;
+using Capstone2026.Server.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
-using Capstone2026.Server.DTOs;
 
 namespace Capstone2026.Server.Controllers
 {
@@ -69,7 +70,7 @@ namespace Capstone2026.Server.Controllers
 
         // POST: /api/tasks
         [HttpPost("/api/projects/{projectId}/tasks")]
-        public async Task<IActionResult> CreateTask(int projectId,Models.Task task)
+        public async Task<IActionResult> CreateTask(int projectId, Models.Task task)
         {
             // Get currently authenticated user
             var user = await _userManager.GetUserAsync(User);
@@ -429,30 +430,237 @@ namespace Capstone2026.Server.Controllers
                 .Include(t => t.Assignments)
                     .ThenInclude(a => a.User)
                 .OrderBy(t => t.TaskId)
-                .Select(t => new {
-                    taskId = t.TaskId,
-                    backlogId = t.BacklogId,
-                    boardId = t.BoardId,
-                    createdById = t.CreatedById,
-                    title = t.Title,
-                    description = t.Description,
-                    taskDetails = t.TaskDetails,
-                    revisionHistory = t.RevisionHistory,
-                    attachments = t.Attachments,
-                    createdAt = t.CreatedAt,
-                    lastUpdatedAt = t.LastUpdatedAt,
-                    isArchived = t.IsArchived,
-                    assignments = t.Assignments.Select(a => new {
-                        taskId = a.TaskId,
-                        userId = a.UserId,
-                        username = a.User != null ? a.User.UserName
-                    : string.Empty,
-                        assignedAt = a.AssignedAt
-                    })
-                })
                 .ToListAsync();
 
-            return Ok(tasks);
+            var result = tasks.Select(t => new
+            {
+                taskId = t.TaskId,
+                backlogId = t.BacklogId,
+                boardId = t.BoardId,
+                createdById = t.CreatedById,
+                title = t.Title,
+                description = t.Description,
+                taskDetails = t.TaskDetails,
+                revisionHistory = t.RevisionHistory,
+                attachments = ReadAttachmentMetadata(t)
+                        .Select(a => ToAttachmentResponse(t.TaskId, a))
+                        .ToList(),
+                createdAt = t.CreatedAt,
+                lastUpdatedAt = t.LastUpdatedAt,
+                isArchived = t.IsArchived,
+                assignments = t.Assignments.Select(a => new
+                {
+                    taskId = a.TaskId,
+                    userId = a.UserId,
+                    username = a.User != null ? a.User.UserName : string.Empty,
+                    assignedAt = a.AssignedAt
+                }).ToList()
+            });
+
+            return Ok(result);
         }
+
+        // POST: /api/tasks/{taskId}/attachments
+        [HttpPost("{taskId:int}/attachments")]
+        [RequestSizeLimit(26 * 1024 * 1024)] // 26 MB size limit
+        public async Task<IActionResult> UploadAttachment(int taskId, IFormFile file, [FromServices] IFileStorage storage, CancellationToken cancellationToken)
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            if (file == null || file.Length == 0)
+            {
+                return BadRequest(new { message = "A file is required." });
+            }
+
+            const long maxFileSize = 25 * 1024 * 1024;
+
+            if (file.Length > maxFileSize)
+            {
+                return BadRequest(new
+                {
+                    message = "The maximum file size is 25 MB."
+                });
+            }
+
+            var task = await _context.Tasks.FirstOrDefaultAsync(t => t.TaskId == taskId);
+
+            if (task == null)
+            {
+                return NotFound(new { message = "Task not found." });
+            }
+
+            var attachments = ReadAttachmentMetadata(task);
+
+            // Generate the storage key on the server
+            var extension = Path.GetExtension(Path.GetFileName(file.FileName));
+
+            if (extension.Length > 20 || extension.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '.'))
+            {
+                extension = string.Empty;
+            }
+
+            var attachment = new AttachmentMetadata
+            {
+                Id = Guid.NewGuid(),
+                FileName = Path.GetFileName(file.FileName),
+                ContentType = string.IsNullOrWhiteSpace(file.ContentType)
+                    ? "application/octet-stream"
+                    : file.ContentType,
+                Size = file.Length,
+                StorageKey = $"tasks/{taskId}/{Guid.NewGuid():N}{extension}",
+                UploadedById = user.Id,
+                UploadedAt = DateTime.UtcNow
+            };
+
+            // Store the binary file first.
+            await using (var input = file.OpenReadStream())
+            {
+                await storage.SaveAsync(
+                    input,
+                    attachment.StorageKey,
+                    cancellationToken);
+            }
+
+            try
+            {
+                attachments.Add(attachment);
+
+                task.Attachments = JsonDocument.Parse(JsonSerializer.Serialize(attachments, AttachmentJsonOptions));
+
+                task.LastUpdatedAt = DateTime.UtcNow;
+
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch
+            {
+                // Avoid leaving an orphaned file if the database update fails.
+                await storage.DeleteAsync(
+                    attachment.StorageKey,
+                    cancellationToken);
+
+                throw;
+            }
+
+            return Created($"/api/tasks/{taskId}/attachments/{attachment.Id}", ToAttachmentResponse(taskId, attachment));
+        }
+
+
+        // GET: /api/tasks/{taskId}/attachments/{attachmentId}
+        [HttpGet("{taskId:int}/attachments/{attachmentId:guid}")]
+        public async Task<IActionResult> DownloadAttachment(int taskId, Guid attachmentId, [FromServices] IFileStorage storage, CancellationToken cancellationToken)
+        {
+            var task = await _context.Tasks.FirstOrDefaultAsync(t => t.TaskId == taskId);
+
+            if (task == null)
+            {
+                return NotFound(new { message = "Task not found." });
+            }
+
+            var attachment = ReadAttachmentMetadata(task).FirstOrDefault(a => a.Id == attachmentId);
+
+            if (attachment == null)
+            {
+                return NotFound(new { message = "Attachment not found." });
+            }
+
+            try
+            {
+                var stream = await storage.OpenAsync(
+                    attachment.StorageKey,
+                    cancellationToken);
+
+                return File(
+                    stream,
+                    attachment.ContentType,
+                    attachment.FileName,
+                    enableRangeProcessing: true);
+            }
+            catch (FileNotFoundException)
+            {
+                return NotFound(new
+                {
+                    message = "The attachment file could not be found in storage."
+                });
+            }
+        }
+
+
+        // DELETE: /api/tasks/{taskId}/attachments/{attachmentId}
+        [HttpDelete("{taskId:int}/attachments/{attachmentId:guid}")]
+        public async Task<IActionResult> DeleteAttachment(int taskId, Guid attachmentId, [FromServices] IFileStorage storage, CancellationToken cancellationToken)
+        {
+            var task = await _context.Tasks.FirstOrDefaultAsync(t => t.TaskId == taskId);
+
+            if (task == null)
+            {
+                return NotFound(new { message = "Task not found." });
+            }
+
+            var attachments = ReadAttachmentMetadata(task);
+
+            var attachment = attachments.FirstOrDefault(a => a.Id == attachmentId);
+
+            if (attachment == null)
+            {
+                return NotFound(new { message = "Attachment not found." });
+            }
+
+            attachments.Remove(attachment);
+
+            task.Attachments = JsonDocument.Parse(JsonSerializer.Serialize(attachments, AttachmentJsonOptions));
+
+            task.LastUpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            // The database no longer references this file
+            // If deletion fails, an orphaned file may need cleanup
+            await storage.DeleteAsync(attachment.StorageKey, cancellationToken);
+
+            // Return the remaining metadata in the shape expected by Vue
+            return Ok(attachments.Select(a => ToAttachmentResponse(taskId, a)));
+        }
+
+
+        // Reads the JSONB attachment array
+        private static List<AttachmentMetadata> ReadAttachmentMetadata(Models.Task task)
+        {
+            if (task.Attachments == null ||
+                task.Attachments.RootElement.ValueKind != JsonValueKind.Array)
+            {
+                return new List<AttachmentMetadata>();
+            }
+
+            return JsonSerializer.Deserialize<List<AttachmentMetadata>>(
+                task.Attachments.RootElement.GetRawText(),
+                AttachmentJsonOptions)
+                ?? new List<AttachmentMetadata>();
+        }
+
+
+        // Map the database model to the existing frontend interface
+        private static object ToAttachmentResponse(int taskId, AttachmentMetadata attachment)
+        {
+            return new
+            {
+                attachmentId = attachment.Id.ToString(),
+                fileName = attachment.FileName,
+                fileUrl = $"/api/tasks/{taskId}/attachments/{attachment.Id}",
+                contentType = attachment.ContentType,
+                fileSize = attachment.Size,
+                uploadedById = attachment.UploadedById,
+                uploadedAt = attachment.UploadedAt
+            };
+        }
+
+        private static readonly JsonSerializerOptions AttachmentJsonOptions = new(JsonSerializerDefaults.Web)
+        {
+            PropertyNameCaseInsensitive = true
+        };
     }
 }
