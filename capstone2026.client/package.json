@@ -17,8 +17,10 @@
     "@mdi/font": "^7.4.47",
     "axios": "^1.20.0",
     "pinia": "^4.0.3",
+    "sortablejs": "^1.15.7",
     "vue": "^3.5.40",
     "vue-router": "^5.3.1",
+    "vuedraggable": "^4.1.0",
     "vuetify": "^4.2.2"
   },
   "devDependencies": {

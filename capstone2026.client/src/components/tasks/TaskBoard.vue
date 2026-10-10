@@ -2,7 +2,7 @@
   <section class="column">
     <div class="column-header">
       <h2>
-        <span :class="dotClass"></span>
+        <span class="dot" :class="dotClass"></span>
         {{ title }}
       </h2>
 
@@ -14,22 +14,48 @@
     <div class="task-list"
          :id="status"
          :data-status="status">
-      <slot />
+      <draggable v-model="tasks"
+                 :group="{ name: 'tasks', pull: true, put: true }"
+                 item-key="taskId"
+                 :animation="200"
+                 ghost-class="task-ghost"
+                 chosen-class="task-chosen"
+                 class="task-list-draggable"
+                 @change="emit('change', $event)">
+        <template #item="{ element }">
+          <div class="task-item" data-draggable>
+            <slot :task="element" />
+          </div>
+        </template>
+      </draggable>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+  import draggable from 'vuedraggable'
   import { computed } from 'vue'
+  import type { Task } from '@/models/Task'
 
   interface Props {
     title: string
     status: string
     taskCount?: number
+    modelValue: Task[]
   }
 
   const props = withDefaults(defineProps<Props>(), {
     taskCount: 0
+  })
+
+  const emit = defineEmits<{
+    'update:modelValue': [tasks: Task[]]
+    change: [event: any]
+  }>()
+
+  const tasks = computed({
+    get: () => props.modelValue,
+    set: (value: Task[]) => emit('update:modelValue', value)
   })
 
   const dotClass = computed(() => `dot-${props.status}`)
@@ -109,4 +135,25 @@
       border: 2px solid #8b7cf6;
       border-radius: 10px;
     }
+
+  .task-list-draggable {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 100%;
+    width: 100%;
+  }
+
+  .task-ghost {
+    opacity: 0.35;
+  }
+
+  .task-chosen {
+    cursor: grabbing;
+  }
+
+  .task-item {
+    width: 100%
+  }
 </style>

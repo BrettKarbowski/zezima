@@ -1,9 +1,6 @@
 <template>
   <article class="task-card"
-           :class="priorityClass"
-           draggable="true"
-           @dragstart="handleDragStart"
-           @dragend="handleDragEnd">
+           :class="priorityClass">
     <!-- Delete button -->
     <button class="task-delete"
             type="button"
@@ -47,8 +44,6 @@
 
   const emit = defineEmits<{
     delete: [task: Task]
-    dragStart: [task: Task]
-    dragEnd: [task: Task]
   }>()
 
   const priorityName = computed(() => {
@@ -65,21 +60,6 @@
 
   function handleDelete() {
     emit('delete', props.task)
-  }
-
-  function handleDragStart(event: DragEvent) {
-    if (event.dataTransfer) {
-      event.dataTransfer.effectAllowed = 'move'
-      event.dataTransfer.setData(
-        'taskId',
-        props.task.taskId.toString()
-      )
-    }
-    emit('dragStart', props.task)
-  }
-
-  function handleDragEnd() {
-    emit('dragEnd', props.task)
   }
 </script>
 
