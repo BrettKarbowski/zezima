@@ -48,6 +48,25 @@
     height: 650px;
     flex-shrink: 0;
     overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 600px) {
+      .column {
+          width: 280px;
+          min-width: 280px;
+          height: 70vh;
+          height: 70dvh;
+          min-height: 400px;
+          max-height: 700px;
+      }
+  }
+
+  @media (max-width: 360px) {
+      .column {
+          width: 260px;
+          min-height: 260px;
+      }
   }
 
   .column-header {
@@ -116,4 +135,3 @@
       border-radius: 10px;
     }
 </style>
-<a href="TaskBoard.vue">TaskBoard.vue</a>

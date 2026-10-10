@@ -93,6 +93,10 @@
     cursor: grab;
     transition: all 0.25s ease;
     position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
     .task-card:hover {
@@ -115,6 +119,12 @@
 
     .task-card.priority-high {
       border-left-color: #ff6b6b;
+    }
+
+    .task-title,
+    .task-description {
+        overflow-wrap: anywhere;
+        word-break: normal;
     }
 
   .task-title {

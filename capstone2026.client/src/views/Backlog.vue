@@ -251,15 +251,15 @@
   z-index: 10;
 }
 
-.header-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: 18px 32px;
-}
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 18px 32px;
+  }
 
 .header-actions {
   display: flex;

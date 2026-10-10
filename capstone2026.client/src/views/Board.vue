@@ -167,13 +167,15 @@
   .board {
     display: flex;
     flex-direction: row;
-    gap: 20px;
-    padding: 28px 32px;
+    gap: 16px;
+    padding: 24px 32px;
     width: 100%;
-    margin: 0 auto;
-
+    margin: 0;
+    box-sizing: border-box;
     overflow-x: auto;
     align-items: flex-start;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   .btn-primary {
@@ -216,5 +218,40 @@
   .toast.show {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
+  }
+
+  /* Smaller tablets and phones */
+  @media (max-width: 768px) {
+      .header-content {
+          padding: 14px 16px;
+          gap: 10px;
+          flex-wrap: wrap;
+      }
+      .app-header h1 {
+          font-size: 20px;
+      }
+      .board {
+          padding: 20px 16px;
+          gap: 12px;
+      }
+  }
+
+  /* Narrow phones */
+  @media (max-width: 400px) {
+      .header-content {
+          padding: 12px;
+          gap: 8px;
+      }
+      .app-header h1 {
+          font-size: 18px;
+      }
+      .board {
+          padding: 16px 12px;
+          gap: 10px;
+      }
+      .add-task-btn {
+          padding: 8px 10px;
+          font-size: 12px;
+      }
   }
 </style>
