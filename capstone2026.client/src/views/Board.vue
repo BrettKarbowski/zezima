@@ -14,35 +14,44 @@
   <main class="board" id="board">
     <TaskBoard title="To Do"
                status="todo"
-               :tasks="todoTasks">
-      <TaskCard v-for="task in todoTasks"
-                :key="task.taskId"
-                :task="task" />
+               v-model="todoTasks"
+               :task-count="todoTasks.length"
+               @change="event => handleTaskChange(event, 'toDo')">
+      <template #default="{ task }">
+        <TaskCard :task="task" />
+      </template>
     </TaskBoard>
 
     <TaskBoard title="In Progress"
-               status="inprogress"
-               :tasks="inProgressTasks">
-      <TaskCard v-for="task in inProgressTasks"
-                 :key="task.taskId"
-                 :task="task" />
+           status="inprogress"
+           v-model="inProgressTasks"
+           :task-count="inProgressTasks.length"
+           @change="event => handleTaskChange(event, 'inProgress')">
+      <template #default="{ task }">
+        <TaskCard :task="task" />
+      </template>
     </TaskBoard>
 
     <TaskBoard title="In Review"
-               status="review"
-               :tasks="reviewTasks">
-      <TaskCard v-for="task in reviewTasks"
-                 :key="task.taskId"
-                 :task="task" />
+           status="review"
+           v-model="reviewTasks"
+           :task-count="reviewTasks.length"
+           @change="event => handleTaskChange(event, 'review')">
+      <template #default="{ task }">
+        <TaskCard :task="task" />
+      </template>
     </TaskBoard>
 
     <TaskBoard title="Done"
            status="done"
-           :tasks="doneTasks">
-      <TaskCard v-for="task in doneTasks"
-                 :key="task.taskId"
-                 :task="task" />
+           v-model="doneTasks"
+           :task-count="doneTasks.length"
+           @change="event => handleTaskChange(event, 'done')">
+      <template #default="{ task }">
+        <TaskCard :task="task" />
+      </template>
     </TaskBoard>
+
   </main>
 
   <div v-if="isAddTaskVisible">
@@ -61,6 +70,7 @@
   import TaskCard from '@/components/tasks/TaskCard.vue'
   import { useTaskStore } from '@/stores/taskStore'
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
+  import type { Task } from '@/models/Task'
   
   const route = useRoute()
   const router = useRouter()
@@ -70,21 +80,17 @@
 
   const projectId = Number(route.params.projectId)
 
-  const todoTasks = computed(() =>
-    taskStore.tasks.filter(task => task.taskDetails?.status === "toDo")
-  )
+  const todoTasks = ref<Task[]>([])
+  const inProgressTasks = ref<Task[]>([])
+  const reviewTasks = ref<Task[]>([])
+  const doneTasks = ref<Task[]>([])
 
-  const inProgressTasks = computed(() =>
-    taskStore.tasks.filter(task => task.taskDetails?.status === "inProgress")
-  )
-
-  const reviewTasks = computed(() =>
-    taskStore.tasks.filter(task => task.taskDetails?.status === "review")
-  )
-
-  const doneTasks = computed(() =>
-    taskStore.tasks.filter(task => task.taskDetails?.status === "done")
-  )
+  function syncBoardColumns() {
+    todoTasks.value = taskStore.tasks.filter(task => task.taskDetails?.status === 'toDo')
+    inProgressTasks.value = taskStore.tasks.filter(task => task.taskDetails?.status === 'inProgress')
+    reviewTasks.value = taskStore.tasks.filter(task => task.taskDetails?.status === 'review')
+    doneTasks.value = taskStore.tasks.filter(task => task.taskDetails?.status === 'done')
+  }
 
   function showAddTask() {
     isAddTaskVisible.value = true
@@ -97,10 +103,65 @@
   function addNewTask() {
     // Logic to add a new task goes here
     closeAddTaskForm()
-}
+  }
 
-  onMounted(() => {
-    taskStore.fetchTasks(projectId)
+  async function handleTaskChange(
+    event: {
+      added?: { element: Task; newIndex: number }
+      moved?: { element: Task; oldIndex: number; newIndex: number }
+      removed?: { element: Task; oldIndex: number }
+    },
+    newStatus: 'toDo' | 'inProgress' | 'review' | 'done'
+  ) {
+    if (event.added) {
+      const task = event.added.element
+      const previousStatus = task.taskDetails?.status ?? 'toDo'
+
+      if (previousStatus !== newStatus) {
+        try {
+          await taskStore.updateTask(task.taskId, {
+            title: task.title,
+            description: task.description,
+            boardId: task.boardId,
+
+            taskDetails: {
+              ...task.taskDetails,
+              status: newStatus,
+              priority: task.taskDetails?.priority ?? 'low',
+              taskType: task.taskDetails?.taskType ?? 'task'
+            },
+            assigneeIds: task.assignments?.map(assignment => assignment.userId) ?? []
+          })
+
+          const storedTask = taskStore.tasks.find(item => item.taskId === task.taskId)
+
+          if (storedTask) {
+            storedTask.taskDetails = { ...storedTask.taskDetails, status: newStatus }
+          }
+
+          task.taskDetails = { ...task.taskDetails, status: newStatus }
+        } catch (error) {
+          console.error('Failed to update task status:', error)
+
+          // Restore original board after failed update
+          try {
+            await taskStore.fetchTasks(projectId)
+            syncBoardColumns()
+          } catch (reloadError) {
+            console.error('Failed to reload tasks:', reloadError)
+          }
+        }
+      }
+    }
+  }
+
+  onMounted(async () => {
+    try {
+      await taskStore.fetchTasks(projectId)
+      syncBoardColumns()
+    } catch (error) {
+      console.error('Failed to load board tasks:', error)
+    }
   })
 </script>
 
