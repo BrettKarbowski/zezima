@@ -1346,4 +1346,19 @@
       padding: 20px 14px 50px;
     }
   }
+
+  .task-page :deep(.v-textarea .v-field__input) {
+    padding-top: 16px;
+    padding-bottom: 12px;
+    line-height: 1.6;
+    align-items: flex-start;
+  }
+
+  .task-page :deep(.v-textarea .v-field__field) {
+    padding-top: 4px;
+  }
+
+  .task-page :deep(.v-textarea .v-label) {
+    line-height: 1.4;
+  }
 </style>
