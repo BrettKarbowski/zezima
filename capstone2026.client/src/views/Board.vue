@@ -6,7 +6,7 @@
       <div class="header-actions">
         <ProjectViewNav />
 
-        <button id="addTaskBtn" class="add-task-btn" @click="showAddTask">Add Task</button>
+        
       </div>
     </div>
   </header>
@@ -166,8 +166,6 @@
 </script>
 
 <style scoped>
-  /* Modify for horizontal instead of vertical */
-
   .app-header {
     background: #161c2c;
     border-bottom: 1px solid #2e3856;
@@ -179,32 +177,32 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 16px;
     width: 100%;
     max-width: 1600px;
     margin: 0 auto;
     padding: 18px 32px;
+    box-sizing: border-box;
+  }
+
+  .header-content h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      flex-shrink: 0;
+  }
+
+  .header-content h1 span {
+      color: #8b7cf6;
+      font-weight: bold;
   }
 
   .header-actions {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 12px;
-  }
-
-  .header-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .app-header h1 {
-    font-size: 22px;
-    font-weight: 600;
-  }
-
-  .app-header h1 span {
-    color: #8b7cf6;
-    font-weight: bold;
+    min-width: 0;
   }
 
   .add-task-btn {
@@ -215,9 +213,10 @@
     border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     box-shadow: 0 4px 14px rgba(139, 124, 246, 0.5);
-    transition: all 0.25s ease;
+    transition: box-shadow 0.25s ease;
   }
 
   .add-task-btn:hover {

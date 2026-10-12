@@ -4,11 +4,8 @@
       <h1><span>Backlog</span></h1>
 
       <div class="header-actions">
-        <ProjectViewNav />
 
-        <button class="add-task-btn" @click="showAddTask">
-          Add Task
-        </button>
+        <ProjectViewNav />
       </div>
     </div>
   </header>
@@ -17,7 +14,12 @@
 
     <section class="backlog-header">
       <div>
-        <h2>Backlog</h2>
+        <div class="backlog-create-task">
+          <h2>Backlog</h2>
+          <button class="add-task-btn" @click="showAddTask">
+            Add Task
+          </button>
+        </div>
         <p>
           {{ taskStore.tasks.length }}
           {{ taskStore.tasks.length === 1 ? 'task' : 'tasks' }}
@@ -244,51 +246,58 @@
 </script>
 
 <style lang="css" scoped>
-.app-header {
-  background: #161c2c;
-  border-bottom: 1px solid #2e3856;
-  position: relative;
-  z-index: 10;
-}
+  .app-header {
+    background: #161c2c;
+    border-bottom: 1px solid #2e3856;
+    position: relative;
+    z-index: 10;
+  }
 
   .header-content {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 16px;
     width: 100%;
     max-width: 1600px;
     margin: 0 auto;
     padding: 18px 32px;
+    box-sizing: border-box;
   }
 
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+    .header-content h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
 
-.app-header h1 {
-  font-size: 22px;
-  font-weight: 600;
-}
+      .header-content h1 span {
+        color: #8b7cf6;
+        font-weight: bold;
+      }
 
-.app-header h1 span {
-  color: #8b7cf6;
-  font-weight: bold;
-}
+  .header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    min-width: 0;
+  }
 
-.add-task-btn {
-  background: linear-gradient(135deg, #8b7cf6, #6f5cf0);
-  color: #fff;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(139, 124, 246, 0.5);
-  transition: all 0.25s ease;
-}
+  .add-task-btn {
+    background: linear-gradient(135deg, #8b7cf6, #6f5cf0);
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(139, 124, 246, 0.5);
+    transition: box-shadow 0.25s ease;
+  }
 
 .add-task-btn:hover {
   transform: translateY(-2px);
@@ -555,4 +564,84 @@
     gap: 0;
   }
 }
+
+.backlog-create-task button {
+    display: flex;
+}
+
+  /* Smaller tablets and phones */
+  @media (max-width: 768px) {
+    .header-content {
+      padding: 14px 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .app-header h1 {
+      font-size: 20px;
+    }
+
+    .board {
+      padding: 20px 16px;
+      gap: 12px;
+    }
+  }
+
+  @media (max-width: 600px) {
+      .backlog-item {
+          align-items: flex-start;
+          gap: 10px;
+          padding: 12px;
+      }
+      .task-main {
+          flex: 1;
+          min-width: 0;
+      }
+      .task-id {
+          width: 42px;
+          flex-shrink: 0;
+      }
+      .task-content {
+          flex: 1;
+          min-width: 0;
+      }
+      .task-title {
+          white-space: normal;
+          overflow-wrap: anywhere;
+      }
+      .task-meta {
+          flex-shrink: 0;
+      }
+      .task-description {
+          display: none;
+      }
+      .assignees {
+          display: none;
+      }
+      .updated-date {
+          display: none;
+      }
+  }
+
+  /* Narrow phones */
+  @media (max-width: 400px) {
+    .header-content {
+      padding: 12px;
+      gap: 8px;
+    }
+
+    .app-header h1 {
+      font-size: 18px;
+    }
+
+    .board {
+      padding: 16px 12px;
+      gap: 10px;
+    }
+
+    .add-task-btn {
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+  }
 </style>

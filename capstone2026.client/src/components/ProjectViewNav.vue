@@ -62,6 +62,7 @@
     border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     box-shadow: 0 4px 14px rgba(139, 124, 246, 0.5);
     transition: background 0.25s ease, box-shadow 0.25s ease;
