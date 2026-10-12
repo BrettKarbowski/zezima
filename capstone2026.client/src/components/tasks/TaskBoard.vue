@@ -68,7 +68,31 @@
     border: 1px solid #2e3856;
     display: flex;
     flex-direction: column;
-    min-height: 500px;
+
+    min-width: 340px;
+    width: 540px;
+    height: 650px;
+    flex-shrink: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 600px) {
+      .column {
+          width: 280px;
+          min-width: 280px;
+          height: 70vh;
+          height: 70dvh;
+          min-height: 400px;
+          max-height: 700px;
+      }
+  }
+
+  @media (max-width: 360px) {
+      .column {
+          width: 260px;
+          min-height: 260px;
+      }
   }
 
   .column-header {
@@ -126,7 +150,8 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    min-height: 100px;
+    min-height: 0;
+    overflow-y: auto;
     transition: all 0.25s ease;
   }
 

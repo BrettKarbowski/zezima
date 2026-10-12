@@ -1,8 +1,8 @@
 <template>
   <main>
     <div class="home-container">
-      <h1>Welcome to Project Zezima!</h1>
-      <p>Project Zezima is a dashboard for managing and visualizing project progress in terms of sprints, tasks, and items.</p>
+      <h1>Welcome to Zezima!</h1>
+      <p>Zezima is a dashboard for managing and visualizing project progress in terms of sprints, tasks, and items.</p>
     </div>
   </main>
 </template>

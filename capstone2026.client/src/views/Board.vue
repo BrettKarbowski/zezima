@@ -6,7 +6,7 @@
       <div class="header-actions">
         <ProjectViewNav />
 
-        <button id="addTaskBtn" class="add-task-btn" @click="showAddTask">Add Task</button>
+        
       </div>
     </div>
   </header>
@@ -177,32 +177,32 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 16px;
     width: 100%;
     max-width: 1600px;
     margin: 0 auto;
     padding: 18px 32px;
+    box-sizing: border-box;
+  }
+
+  .header-content h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      flex-shrink: 0;
+  }
+
+  .header-content h1 span {
+      color: #8b7cf6;
+      font-weight: bold;
   }
 
   .header-actions {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 12px;
-  }
-
-  .header-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .app-header h1 {
-    font-size: 22px;
-    font-weight: 600;
-  }
-
-  .app-header h1 span {
-    color: #8b7cf6;
-    font-weight: bold;
+    min-width: 0;
   }
 
   .add-task-btn {
@@ -213,9 +213,10 @@
     border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     box-shadow: 0 4px 14px rgba(139, 124, 246, 0.5);
-    transition: all 0.25s ease;
+    transition: box-shadow 0.25s ease;
   }
 
   .add-task-btn:hover {
@@ -224,39 +225,17 @@
   }
 
   .board {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 22px;
-    padding: 28px 32px;
+    display: flex;
+    flex-direction: row;
+    gap: 16px;
+    padding: 24px 32px;
     width: 100%;
-    max-width: 1600px;
-    margin: 0 auto;
-  }
-
-  @media (max-width: 1000px) {
-    .board {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (max-width: 600px) {
-    .board {
-      grid-template-columns: 1fr;
-      padding: 20px 16px;
-    }
-
-    .header-content {
-      padding: 14px 16px;
-    }
-
-    .app-header {
-      font-size: 18px;
-    }
-
-    .add-task-btn {
-      padding: 8px 14px;
-      font-size: 13px;
-  }
+    margin: 0;
+    box-sizing: border-box;
+    overflow-x: auto;
+    align-items: flex-start;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   .btn-primary {
@@ -299,5 +278,40 @@
   .toast.show {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
+  }
+
+  /* Smaller tablets and phones */
+  @media (max-width: 768px) {
+      .header-content {
+          padding: 14px 16px;
+          gap: 10px;
+          flex-wrap: wrap;
+      }
+      .app-header h1 {
+          font-size: 20px;
+      }
+      .board {
+          padding: 20px 16px;
+          gap: 12px;
+      }
+  }
+
+  /* Narrow phones */
+  @media (max-width: 400px) {
+      .header-content {
+          padding: 12px;
+          gap: 8px;
+      }
+      .app-header h1 {
+          font-size: 18px;
+      }
+      .board {
+          padding: 16px 12px;
+          gap: 10px;
+      }
+      .add-task-btn {
+          padding: 8px 10px;
+          font-size: 12px;
+      }
   }
 </style>
