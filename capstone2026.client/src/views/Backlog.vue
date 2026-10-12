@@ -15,9 +15,8 @@
     <section class="backlog-header">
       <div>
         <div class="backlog-create-task">
-          <h2>Backlog</h2>
           <button class="add-task-btn" @click="showAddTask">
-            Add Task
+            + Create
           </button>
         </div>
         <p>
@@ -567,6 +566,7 @@
 
 .backlog-create-task button {
     display: flex;
+    margin-left: auto;
 }
 
   /* Smaller tablets and phones */
