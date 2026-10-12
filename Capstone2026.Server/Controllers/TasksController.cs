@@ -445,6 +445,7 @@ namespace Capstone2026.Server.Controllers
                 attachments = ReadAttachmentMetadata(t)
                         .Select(a => ToAttachmentResponse(t.TaskId, a))
                         .ToList(),
+                comments = t.Comments,
                 createdAt = t.CreatedAt,
                 lastUpdatedAt = t.LastUpdatedAt,
                 isArchived = t.IsArchived,
