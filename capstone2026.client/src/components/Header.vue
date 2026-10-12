@@ -103,7 +103,7 @@
   nav {
     display: flex;
     align-items: center;
-    width: 100%;
+    width: 85%;
     text-decoration: none;
     font-size: 15px;
   }
@@ -117,7 +117,6 @@
     margin-left: auto;
   }
   nav a {
-      color: #9aa4c2;
       text-decoration: none;
       white-space: nowrap;
   }

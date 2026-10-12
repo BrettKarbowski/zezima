@@ -70,7 +70,7 @@
     flex-direction: column;
 
     min-width: 340px;
-    width: 340px;
+    width: 540px;
     height: 650px;
     flex-shrink: 0;
     overflow: hidden;
