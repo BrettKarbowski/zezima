@@ -363,4 +363,4 @@ MigrationBackup/
 FodyWeavers.xsd
 
 # Local task attachment storage (uploaded files)
-local-storage/
+attachment_storage/
