@@ -4,9 +4,16 @@
       <h1><span>Board</span></h1>
 
       <div class="header-actions">
-        <ProjectViewNav />
+        <button
+          type="button"
+          class="start-sprint-btn"
+          @click="isSprintDialogVisible = true"
+        >
+          <span class="sprint-icon">▶</span>
+          Start Sprint
+        </button>
 
-        
+        <ProjectViewNav />
       </div>
     </div>
   </header>
@@ -59,6 +66,11 @@
                  @save="addNewTask" />
   </div>
 
+  <SprintStartDialog
+    v-model="isSprintDialogVisible"
+    @start="handleSprintStart"
+  />
+
   <div class="toast" id="toast"></div>
 </template>
 
@@ -70,6 +82,7 @@
   import TaskCard from '@/components/tasks/TaskCard.vue'
   import { useTaskStore } from '@/stores/taskStore'
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
+  import SprintStartDialog from '@/components/sprints/SprintStartDialog.vue'
   import type { Task } from '@/models/Task'
   
   const route = useRoute()
@@ -77,6 +90,8 @@
   const taskStore = useTaskStore()
 
   const isAddTaskVisible = ref(false)
+
+  const isSprintDialogVisible = ref(false)
 
   const projectId = Number(route.params.projectId)
 
@@ -153,6 +168,18 @@
         }
       }
     }
+  }
+
+  interface SprintConfiguration {
+    name: string
+    startDate: string
+    endDate: string
+    goal: string
+  }
+
+  function handleSprintStart(configuration: SprintConfiguration) {
+    // Frontend placeholder — no sprint is saved yet.
+    console.log('Sprint configuration:', configuration)
   }
 
   onMounted(async () => {
@@ -278,6 +305,39 @@
   .toast.show {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
+  }
+
+  .start-sprint-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: 1px solid rgba(139, 124, 246, 0.5);
+    border-radius: 8px;
+    background: linear-gradient(135deg, #8b7cf6, #6f5cf0);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+    .start-sprint-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(139, 124, 246, 0.35);
+    }
+
+  .sprint-icon {
+    font-size: 11px;
+  }
+
+  @media (max-width: 400px) {
+    .start-sprint-btn {
+      padding: 8px 10px;
+      font-size: 12px;
+    }
   }
 
   /* Smaller tablets and phones */
