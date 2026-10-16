@@ -1,3 +1,6 @@
+using Azure.Identity;
+using Microsoft.Azure.PostgreSQL.Auth;
+using Npgsql;
 using Capstone2026.Server.Data;
 using Capstone2026.Server.Models;
 using Capstone2026.Server.Services;
@@ -6,9 +9,31 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+//builder.Services.AddDbContext<AppDbContext>(options =>
+//    options.UseNpgsql(
+//        builder.Configuration.GetConnectionString("DefaultConnection")));
+
+var connectionString = 
+    builder.Configuration.GetConnectionString("DefaultConnection") 
+    ?? throw new InvalidOperationException("The DefaultConnection connection string is missing.");
+
+var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+
+var useEntraAuthentication = builder.Configuration.GetValue<bool>("PostgreSql:UseEntraAuthentication");
+
+if (useEntraAuthentication)
+{
+    var credential = new DefaultAzureCredential();
+
+    dataSourceBuilder.UseEntraAuthentication(credential);
+}
+
+var dataSource = dataSourceBuilder.Build();
+
+builder.Services.AddSingleton(dataSource);
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(dataSource));
 
 // Add services to the container.
 builder.Services.AddIdentity<User, IdentityRole<int>>(options =>
@@ -77,6 +102,7 @@ if (app.Environment.IsDevelopment())
 
 //app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
