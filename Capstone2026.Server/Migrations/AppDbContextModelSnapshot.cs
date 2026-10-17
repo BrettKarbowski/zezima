@@ -66,6 +66,9 @@ namespace Capstone2026.Server.Migrations
                     b.Property<int>("ProjectId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("SprintGoal")
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("StartDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -563,8 +566,7 @@ namespace Capstone2026.Server.Migrations
 
             modelBuilder.Entity("Capstone2026.Server.Models.Project", b =>
                 {
-                    b.Navigation("Backlog")
-                        .IsRequired();
+                    b.Navigation("Backlog");
 
                     b.Navigation("Boards");
 
