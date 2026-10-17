@@ -68,6 +68,7 @@
 
   <SprintStartDialog
     v-model="isSprintDialogVisible"
+    :error-message="sprintError"
     @start="handleSprintStart"
   />
 
@@ -76,6 +77,7 @@
 
 <script setup lang="ts">
   import { ref, computed, onMounted } from 'vue'
+  import axios from 'axios'
   import { useRoute, useRouter } from 'vue-router'
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
   import TaskBoard from '@/components/tasks/TaskBoard.vue'
@@ -92,6 +94,7 @@
   const isAddTaskVisible = ref(false)
 
   const isSprintDialogVisible = ref(false)
+  const sprintError = ref('')
 
   const projectId = Number(route.params.projectId)
 
@@ -177,9 +180,27 @@
     goal: string
   }
 
-  function handleSprintStart(configuration: SprintConfiguration) {
-    // Frontend placeholder — no sprint is saved yet.
-    console.log('Sprint configuration:', configuration)
+  async function handleSprintStart(configuration: SprintConfiguration)
+  {
+    sprintError.value = ''
+
+    try {
+      const response = await axios.post(
+        `/api/projects/${projectId}/sprints`,
+        configuration
+      )
+
+      console.log('Sprint created:', response.data)
+
+      // Close only after the backend confirms creation.
+      isSprintDialogVisible.value = false
+    } catch (error: any) {
+      console.error('Failed to create sprint:', error)
+
+      sprintError.value =
+        error.response?.data?.message ??
+        'Unable to create the sprint. Please try again.'
+    }
   }
 
   onMounted(async () => {

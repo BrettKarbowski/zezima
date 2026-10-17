@@ -53,6 +53,10 @@
                             hide-details="auto"
                             required />
             </div>
+
+            <p v-if="errorMessage" class="validation-error">
+              {{ errorMessage }}
+            </p>
           </div>
 
           <p v-if="dateError" class="validation-error">
@@ -102,6 +106,7 @@ interface SprintConfiguration {
 
 const props = defineProps<{
   modelValue: boolean
+  errorMessage?: string
 }>()
 
 const emit = defineEmits<{
