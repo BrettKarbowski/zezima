@@ -4,11 +4,9 @@
       <h1><span>Board</span></h1>
 
       <div class="header-actions">
-        <button
-          type="button"
-          class="start-sprint-btn"
-          @click="isSprintDialogVisible = true"
-        >
+        <button type="button"
+                class="start-sprint-btn"
+                @click="isSprintDialogVisible = true">
           <span class="sprint-icon">▶</span>
           Start Sprint
         </button>
@@ -18,7 +16,15 @@
     </div>
   </header>
 
-  <main class="board" id="board">
+  <div v-if="!boardId" class="board-notice">
+    <h2>No sprint selected</h2>
+    <p>
+      Start a sprint to create a new, empty board.
+      Backlog tasks will not appear here until they are assigned to a sprint.
+    </p>
+  </div>
+
+  <main v-else class="board" id="board">
     <TaskBoard title="To Do"
                status="todo"
                v-model="todoTasks"
@@ -30,30 +36,30 @@
     </TaskBoard>
 
     <TaskBoard title="In Progress"
-           status="inprogress"
-           v-model="inProgressTasks"
-           :task-count="inProgressTasks.length"
-           @change="event => handleTaskChange(event, 'inProgress')">
+               status="inprogress"
+               v-model="inProgressTasks"
+               :task-count="inProgressTasks.length"
+               @change="event => handleTaskChange(event, 'inProgress')">
       <template #default="{ task }">
         <TaskCard :task="task" />
       </template>
     </TaskBoard>
 
     <TaskBoard title="In Review"
-           status="review"
-           v-model="reviewTasks"
-           :task-count="reviewTasks.length"
-           @change="event => handleTaskChange(event, 'review')">
+               status="review"
+               v-model="reviewTasks"
+               :task-count="reviewTasks.length"
+               @change="event => handleTaskChange(event, 'review')">
       <template #default="{ task }">
         <TaskCard :task="task" />
       </template>
     </TaskBoard>
 
     <TaskBoard title="Done"
-           status="done"
-           v-model="doneTasks"
-           :task-count="doneTasks.length"
-           @change="event => handleTaskChange(event, 'done')">
+               status="done"
+               v-model="doneTasks"
+               :task-count="doneTasks.length"
+               @change="event => handleTaskChange(event, 'done')">
       <template #default="{ task }">
         <TaskCard :task="task" />
       </template>
@@ -66,17 +72,16 @@
                  @save="addNewTask" />
   </div>
 
-  <SprintStartDialog
-    v-model="isSprintDialogVisible"
-    :error-message="sprintError"
-    @start="handleSprintStart"
-  />
+  <SprintStartDialog v-model="isSprintDialogVisible"
+                     :error-message="sprintError"
+                     @start="handleSprintStart" />
 
   <div class="toast" id="toast"></div>
 </template>
 
+
 <script setup lang="ts">
-  import { ref, computed, onMounted } from 'vue'
+  import { ref, computed, watch } from 'vue'
   import axios from 'axios'
   import { useRoute, useRouter } from 'vue-router'
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
@@ -86,22 +91,44 @@
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
   import SprintStartDialog from '@/components/sprints/SprintStartDialog.vue'
   import type { Task } from '@/models/Task'
-  
+  import type { SprintConfiguration } from '@/models/SprintConfiguration'
+
   const route = useRoute()
   const router = useRouter()
   const taskStore = useTaskStore()
 
   const isAddTaskVisible = ref(false)
-
   const isSprintDialogVisible = ref(false)
   const sprintError = ref('')
 
-  const projectId = Number(route.params.projectId)
+  const projectId = computed(() => Number(route.params.projectId))
+
+  // Read the selected sprint from the URL
+  const boardId = computed<number | null>(() => {
+    const value = route.query.boardId
+
+    if (typeof value !== 'string') {
+      return null
+    }
+
+    const parsed = Number(value)
+
+    return Number.isInteger(parsed) && parsed > 0
+      ? parsed
+      : null
+  })
 
   const todoTasks = ref<Task[]>([])
   const inProgressTasks = ref<Task[]>([])
   const reviewTasks = ref<Task[]>([])
   const doneTasks = ref<Task[]>([])
+
+  function clearBoardColumns() {
+    todoTasks.value = []
+    inProgressTasks.value = []
+    reviewTasks.value = []
+    doneTasks.value = []
+  }
 
   function syncBoardColumns() {
     todoTasks.value = taskStore.tasks.filter(task => task.taskDetails?.status === 'toDo')
@@ -123,6 +150,35 @@
     closeAddTaskForm()
   }
 
+  // Load tasks whenever the selected sprint or project changes
+  watch(
+    [projectId, boardId],
+    async ([selectedProjectId, selectedBoardId]) => {
+      clearBoardColumns()
+
+      if (
+        !Number.isInteger(selectedProjectId) ||
+        selectedProjectId <= 0 ||
+        selectedBoardId === null
+      ) {
+        return
+      }
+
+      try {
+        await taskStore.fetchTasks(
+          selectedProjectId,
+          selectedBoardId ?? undefined
+        )
+
+        syncBoardColumns()
+      } catch (error) {
+        console.error('Failed to load sprint tasks:', error)
+        clearBoardColumns()
+      }
+    },
+    { immediate: true }
+  )
+
   async function handleTaskChange(
     event: {
       added?: { element: Task; newIndex: number }
@@ -131,7 +187,7 @@
     },
     newStatus: 'toDo' | 'inProgress' | 'review' | 'done'
   ) {
-    if (event.added) {
+    if (boardId.value !== null && event.added) {
       const task = event.added.element
       const previousStatus = task.taskDetails?.status ?? 'toDo'
 
@@ -140,8 +196,6 @@
           await taskStore.updateTask(task.taskId, {
             title: task.title,
             description: task.description,
-            boardId: task.boardId,
-
             taskDetails: {
               ...task.taskDetails,
               status: newStatus,
@@ -158,26 +212,22 @@
           }
 
           task.taskDetails = { ...task.taskDetails, status: newStatus }
+
+          syncBoardColumns()
         } catch (error) {
           console.error('Failed to update task status:', error)
 
-          // Restore original board after failed update
+          // Reload the currently selected sprint after a failed update.
           try {
-            await taskStore.fetchTasks(projectId)
+            await taskStore.fetchTasks(projectId.value, boardId.value)
             syncBoardColumns()
           } catch (reloadError) {
-            console.error('Failed to reload tasks:', reloadError)
+            console.error('Failed to reload sprint tasks:', reloadError)
+            clearBoardColumns()
           }
         }
       }
     }
-  }
-
-  interface SprintConfiguration {
-    name: string
-    startDate: string
-    endDate: string
-    goal: string
   }
 
   async function handleSprintStart(configuration: SprintConfiguration)
@@ -186,31 +236,44 @@
 
     try {
       const response = await axios.post(
-        `/api/projects/${projectId}/sprints`,
+        `/api/projects/${projectId.value}/sprints`,
         configuration
       )
 
+      const newBoardId = Number(response.data.boardId)
+
+      if (!Number.isInteger(newBoardId) || newBoardId <= 0) {
+        throw new Error(
+          'The server created the sprint but did not return a valid boardId.'
+        )
+      }
+
       console.log('Sprint created:', response.data)
 
-      // Close only after the backend confirms creation.
-      isSprintDialogVisible.value = false
-    } catch (error: any) {
-      console.error('Failed to create sprint:', error)
+      // Select the new sprint in the URL
+      await router.replace({
+        query: {
+          ...route.query,
+          boardId: String(newBoardId)
+        }
+      })
 
-      sprintError.value =
-        error.response?.data?.message ??
-        'Unable to create the sprint. Please try again.'
+      isSprintDialogVisible.value = false
+    } catch (error: unknown) {
+      console.error('Failed to create or open sprint:', error)
+
+      if (axios.isAxiosError(error)) {
+        sprintError.value =
+          error.response?.data?.message ??
+          'Unable to create the sprint. Please try again.'
+      } else {
+        sprintError.value =
+          error instanceof Error
+            ? error.message
+            : 'Unable to create the sprint. Please try again.'
+      }
     }
   }
-
-  onMounted(async () => {
-    try {
-      await taskStore.fetchTasks(projectId)
-      syncBoardColumns()
-    } catch (error) {
-      console.error('Failed to load board tasks:', error)
-    }
-  })
 </script>
 
 <style scoped>
@@ -233,17 +296,17 @@
     box-sizing: border-box;
   }
 
-  .header-content h1 {
+    .header-content h1 {
       margin: 0;
       font-size: 22px;
       font-weight: 600;
       flex-shrink: 0;
-  }
+    }
 
-  .header-content h1 span {
-      color: #8b7cf6;
-      font-weight: bold;
-  }
+      .header-content h1 span {
+        color: #8b7cf6;
+        font-weight: bold;
+      }
 
   .header-actions {
     display: flex;
@@ -267,10 +330,10 @@
     transition: box-shadow 0.25s ease;
   }
 
-  .add-task-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 18px rgba(139, 124, 246, 0.5);
-  }
+    .add-task-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(139, 124, 246, 0.5);
+    }
 
   .board {
     display: flex;
@@ -291,8 +354,8 @@
     color: #fff;
   }
 
-  .btn-primary:hover {
-    transform: translateY(-2px);
+    .btn-primary:hover {
+      transform: translateY(-2px);
     }
 
   .btn-secondary {
@@ -301,9 +364,9 @@
     border: 1px solid #2e3856;
   }
 
-  .btn-secondary:hover {
-    color: #eef1f8;
-    border-color: #9aa4c2;
+    .btn-secondary:hover {
+      color: #eef1f8;
+      border-color: #9aa4c2;
     }
 
   .toast {
@@ -323,10 +386,10 @@
     transition: all 0.25s ease;
   }
 
-  .toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
 
   .start-sprint-btn {
     display: inline-flex;
@@ -354,45 +417,73 @@
     font-size: 11px;
   }
 
-  @media (max-width: 400px) {
-    .start-sprint-btn {
-      padding: 8px 10px;
-      font-size: 12px;
-    }
+  .board-notice {
+    margin: 24px 32px;
+    padding: 32px;
+    border: 1px solid #2e3856;
+    border-radius: 12px;
+    background: #161c2c;
+    color: #eef1f8;
   }
+
+    .board-notice h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+    }
+
+    .board-notice p {
+      margin: 0;
+      color: #9aa4c2;
+      line-height: 1.6;
+    }
 
   /* Smaller tablets and phones */
   @media (max-width: 768px) {
-      .header-content {
-          padding: 14px 16px;
-          gap: 10px;
-          flex-wrap: wrap;
-      }
-      .app-header h1 {
-          font-size: 20px;
-      }
-      .board {
-          padding: 20px 16px;
-          gap: 12px;
-      }
+    .header-content {
+      padding: 14px 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .app-header h1 {
+      font-size: 20px;
+    }
+
+    .board {
+      padding: 20px 16px;
+      gap: 12px;
+    }
+
+    .board-notice {
+      margin: 20px 16px;
+      padding: 24px;
+    }
   }
 
   /* Narrow phones */
   @media (max-width: 400px) {
-      .header-content {
-          padding: 12px;
-          gap: 8px;
-      }
-      .app-header h1 {
-          font-size: 18px;
-      }
-      .board {
-          padding: 16px 12px;
-          gap: 10px;
-      }
-      .add-task-btn {
-          padding: 8px 10px;
-          font-size: 12px;
-      }
+    .header-content {
+      padding: 12px;
+      gap: 8px;
+    }
+
+    .app-header h1 {
+      font-size: 18px;
+    }
+
+    .board {
+      padding: 16px 12px;
+      gap: 10px;
+    }
+
+    .add-task-btn {
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .start-sprint-btn {
+      padding: 8px 10px;
+      font-size: 12px;
+    }
   }
 </style>

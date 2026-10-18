@@ -93,7 +93,6 @@ namespace Capstone2026.Server.Controllers
             // Find the existing project and its backlog.
             var project = await _context.Projects
                 .Include(project => project.Backlog)
-                .Include(project => project.Boards)
                 .FirstOrDefaultAsync(project => project.ProjectId == projectId);
 
             if (project == null)
@@ -106,16 +105,9 @@ namespace Capstone2026.Server.Controllers
                 return BadRequest("The project does not have a backlog.");
             }
 
-            var board = project.Boards.FirstOrDefault();
-
-            if (board == null)
-            {
-                return BadRequest("The project does not have any boards.");
-            }
-
             // Automatically attach the task to the project's backlog.
             task.BacklogId = project.Backlog.BacklogId;
-            task.BoardId = board.BoardId;
+            task.BoardId = null;
 
             // Assign authenticated user as creator
             task.CreatedById = user.Id;
@@ -164,46 +156,57 @@ namespace Capstone2026.Server.Controllers
 
             if (task == null)
             {
-                return NotFound(new
-                {
-                    message = "Task not found."
-                });
+                return NotFound(new { message = "Task not found." });
             }
 
-            // Basic task information
-            task.Title = request.Title.Trim();
-            task.Description = request.Description;
+            // Verify project membership through the task's backlog.
+            var projectId = await _context.Backlogs
+                .Where(b => b.BacklogId == task.BacklogId)
+                .Select(b => (int?)b.ProjectId)
+                .FirstOrDefaultAsync();
 
-            // Board
-            task.BoardId = request.BoardId ?? task.BoardId;
+            if (projectId == null)
+            {
+                return NotFound(new { message = "Task's project was not found." });
+            }
+                
+            var isMember = await _context.ProjectMembers.AnyAsync(pm =>
+                pm.ProjectId == projectId.Value &&
+                pm.UserId == user.Id);
 
-            // TaskDetails
+            if (!isMember)
+            {
+                return Forbid();
+            }
+
+            if (request.Title != null)
+            { 
+                task.Title = request.Title.Trim();
+            }
+
+            if (request.Description != null)
+            {
+                task.Description = request.Description;
+            }
+
             if (request.TaskDetails.HasValue)
             {
-                task.TaskDetails = JsonDocument.Parse(
-                    request.TaskDetails.Value.GetRawText());
+                task.TaskDetails = JsonDocument.Parse(request.TaskDetails.Value.GetRawText());
             }
 
-            // Assignees
             if (request.AssigneeIds != null)
             {
-                _context.TaskAssignments.RemoveRange(
-                    task.Assignments
-                );
+                var distinctUserIds = request.AssigneeIds.Distinct().ToList();
 
-                var distinctUserIds =
-                    request.AssigneeIds.Distinct().ToList();
+                var validUserIds = await _context.Users
+                    .Where(u => distinctUserIds.Contains(u.Id))
+                    .Select(u => u.Id)
+                    .ToListAsync();
 
-                foreach (var userId in distinctUserIds)
+                _context.TaskAssignments.RemoveRange(task.Assignments);
+
+                foreach (var userId in validUserIds)
                 {
-                    var exists = await _context.Users
-                        .AnyAsync(u => u.Id == userId);
-
-                    if (!exists)
-                    {
-                        continue;
-                    }
-
                     task.Assignments.Add(new TaskAssignment
                     {
                         TaskId = task.TaskId,
@@ -213,11 +216,12 @@ namespace Capstone2026.Server.Controllers
                 }
             }
 
-            // Revision history
+            var now = DateTime.UtcNow;
+
             var revision = new
             {
                 modifiedById = user.Id,
-                modifiedAt = DateTime.UtcNow,
+                modifiedAt = now,
                 action = "updated",
                 fields = new[]
                 {
@@ -250,7 +254,7 @@ namespace Capstone2026.Server.Controllers
             );
 
             // Timestamp
-            task.LastUpdatedAt = DateTime.UtcNow;
+            task.LastUpdatedAt = now;
 
             await _context.SaveChangesAsync();
 
@@ -287,6 +291,53 @@ namespace Capstone2026.Server.Controllers
                     }
                 })
             });
+        }
+
+        // PUT: /api/tasks/:taskId/board
+        [HttpPatch("{taskId:int}/board")]
+        public async Task<IActionResult> ChangeTaskBoard(int taskId, [FromBody] int? boardId)
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+                return Unauthorized();
+
+            var task = await _context.Tasks
+                .FirstOrDefaultAsync(t => t.TaskId == taskId);
+
+            if (task == null)
+                return NotFound();
+
+            var projectId = await _context.Backlogs
+                .Where(b => b.BacklogId == task.BacklogId)
+                .Select(b => (int?)b.ProjectId)
+                .FirstOrDefaultAsync();
+
+            if (projectId == null)
+                return NotFound(new { message = "Task project not found." });
+
+            var isMember = await _context.ProjectMembers.AnyAsync(pm =>
+                pm.ProjectId == projectId.Value && pm.UserId == user.Id);
+
+            if (!isMember)
+                return Forbid();
+
+            if (boardId.HasValue)
+            {
+                var boardExists = await _context.Boards.AnyAsync(b =>
+                    b.BoardId == boardId.Value &&
+                    b.ProjectId == projectId.Value);
+
+                if (!boardExists)
+                    return BadRequest(new { message = "Invalid board for this project." });
+            }
+
+            task.BoardId = boardId;
+            task.LastUpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new { task.TaskId, task.BoardId });
         }
 
         // DELETE: /api/tasks/:taskId
@@ -392,7 +443,7 @@ namespace Capstone2026.Server.Controllers
 
         // GET: /api/projects/{projectId}/tasks
         [HttpGet("/api/projects/{projectId}/tasks")]
-        public async Task<IActionResult> GetProjectTasks(int projectId)
+        public async Task<IActionResult> GetProjectTasks(int projectId, [FromQuery] int? boardId)
         {
             var user = await _userManager.GetUserAsync(User);
 
@@ -424,9 +475,34 @@ namespace Capstone2026.Server.Controllers
             {
                 return BadRequest("Project does not have a backlog.");
             }
+            
+            // Query for a board on the project
+            var query = _context.Tasks.Where(t => t.BacklogId == project.Backlog.BacklogId);
 
-            var tasks = await _context.Tasks
-                .Where(t => t.BacklogId == project.Backlog.BacklogId)
+            if (boardId.HasValue)
+            {
+                var boardExists = await _context.Boards
+                    .AnyAsync(b =>
+                        b.BoardId == boardId.Value &&
+                        b.ProjectId == projectId);
+
+                if (!boardExists)
+                {
+                    return NotFound(new
+                    {
+                        message = "Board not found in this project."
+                    });
+                }
+
+                query = query.Where(t => t.BoardId == boardId.Value);
+            }
+            else
+            {
+                // Without a board ID, return only unassigned backlog tasks.
+                query = query.Where(t => t.BoardId == null);
+            }
+
+            var tasks = await query
                 .Include(t => t.Assignments)
                     .ThenInclude(a => a.User)
                 .OrderBy(t => t.TaskId)

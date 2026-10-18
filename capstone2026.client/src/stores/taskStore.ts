@@ -5,16 +5,29 @@ export const useTaskStore = defineStore('tasks', {
   state: () => ({
     tasks: [] as Task[],
     loading: false,
-    error: null as string | null
+    error: null as string | null,
+
+    activeProjectId: null as number | null,
+    activeBoardId: null as number | null
   }),
 
   actions: {
-    async fetchTasks(projectId: number) {
+    async fetchTasks(projectId: number, boardId?: number | null) {
       this.loading = true
       this.error = null
 
       try {
-        const response = await fetch(`/api/projects/${projectId}/tasks`, {
+        const params = new URLSearchParams()
+
+        if (boardId != null) {
+          params.set('boardId', String(boardId))
+        }
+
+        const query = params.toString()
+        const url = `/api/projects/${projectId}/tasks${query ? `?${query}` : ''
+          }`
+
+        const response = await fetch(url, {
           credentials: 'include'
         })
 
@@ -25,13 +38,17 @@ export const useTaskStore = defineStore('tasks', {
         }
 
         this.tasks = await response.json()
+        this.activeProjectId = projectId
+        this.activeBoardId = boardId ?? null
       } catch (error) {
         console.error('Error fetching tasks:', error)
 
         this.error =
           error instanceof Error
             ? error.message
-            : 'Failed to fetch tasks'
+          : 'Failed to fetch tasks'
+
+        throw error
       } finally {
         this.loading = false
       }
@@ -70,7 +87,13 @@ export const useTaskStore = defineStore('tasks', {
 
         const createdTask = await response.json()
 
-        this.tasks.push(createdTask)
+        // Only add the new task to the currently displayed backlog.
+        if (
+          this.activeProjectId === projectId &&
+          this.activeBoardId === null
+        ) {
+          this.tasks.push(createdTask)
+        }
 
         return createdTask
       } catch (error) {
@@ -91,7 +114,6 @@ export const useTaskStore = defineStore('tasks', {
       task: {
         title: string
         description: string
-        boardId?: number | null
         taskDetails?: {
           status?: string
           priority?: string
@@ -145,6 +167,61 @@ export const useTaskStore = defineStore('tasks', {
         this.loading = false
       }
     },
+
+    async changeTaskBoard(taskId: number, boardId: number | null) {
+      this.error = null
+
+      try {
+        const response = await fetch(`/api/tasks/${taskId}/board`, {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(boardId)
+        })
+
+        if (!response.ok) {
+          const errorText = await response.text()
+          throw new Error(
+            `Failed to change task board: ${response.status} - ${errorText}`
+          )
+        }
+
+        const updatedTask = await response.json()
+
+        const index = this.tasks.findIndex(
+          task => task.taskId === taskId
+        )
+
+        if (index !== -1) {
+          const existingTask = this.tasks[index]
+
+          if (existingTask) {
+            const belongsInCurrentView =
+              (updatedTask.boardId ?? null) === this.activeBoardId
+
+            if (belongsInCurrentView) {
+              existingTask.boardId = updatedTask.boardId
+            } else {
+              this.tasks.splice(index, 1)
+            }
+          }
+        }
+
+        return updatedTask
+      } catch (error) {
+        console.error('Error changing task board:', error)
+
+        this.error =
+          error instanceof Error
+            ? error.message
+            : 'Failed to change task board'
+
+        throw error
+      }
+    },
+
     async deleteTask(taskId: number) {
       this.loading = true
       this.error = null

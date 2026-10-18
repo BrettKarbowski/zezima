@@ -9,14 +9,14 @@ using Microsoft.EntityFrameworkCore;
 namespace Capstone2026.Server.Controllers
 {
     [ApiController]
-    [Route("api/projects/{projectId:int}/sprints")]
+    [Route("api/projects/{projectId:int}/boards")]
     [Authorize]
-    public class SprintsController : ControllerBase
+    public class BoardsController : ControllerBase
     {
         private readonly AppDbContext _context;
         private readonly UserManager<User> _userManager;
 
-        public SprintsController(
+        public BoardsController(
             AppDbContext context,
             UserManager<User> userManager)
         {
@@ -24,20 +24,51 @@ namespace Capstone2026.Server.Controllers
             _userManager = userManager;
         }
 
+        [HttpGet]
+        public async Task<IActionResult> GetBoards(int projectId)
+        {
+            var userIdClaim = User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(userIdClaim, out var userId))
+                return Unauthorized();
+
+            var isMember = await _context.ProjectMembers.AnyAsync(
+                pm => pm.ProjectId == projectId && pm.UserId == userId);
+
+            if (!isMember)
+                return Forbid();
+
+            var boards = await _context.Boards
+                .AsNoTracking()
+                .Where(b => b.ProjectId == projectId && !b.IsArchived)
+                .OrderByDescending(b => b.StartDate)
+                .Select(b => new
+                {
+                    boardId = b.BoardId,
+                    name = b.Name,
+                    startDate = b.StartDate,
+                    endDate = b.EndDate,
+                    status = b.Status,
+                    sprintGoal = b.SprintGoal
+                })
+                .ToListAsync();
+
+            return Ok(boards);
+        }
+
         [HttpPost]
-        public async Task<IActionResult> CreateSprint(
-            int projectId,
-            [FromBody] CreateSprintRequest request)
+        public async Task<IActionResult> CreateBoard(int projectId, [FromBody] CreateBoardRequest request)
         {
             if (string.IsNullOrWhiteSpace(request.Name))
             {
                 return BadRequest(new
                 {
-                    message = "A sprint name is required."
+                    message = "A board name is required."
                 });
             }
 
-            if (request.EndDate.Date < request.StartDate.Date)
+            if (request.StartDate.HasValue && request.EndDate.HasValue && request.EndDate.Value.Date < request.StartDate.Value.Date)
             {
                 return BadRequest(new
                 {
@@ -73,12 +104,12 @@ namespace Capstone2026.Server.Controllers
                 return Forbid();
             }
 
-            var sprint = new Board
+            var board = new Board
             {
                 ProjectId = projectId,
                 Name = request.Name.Trim(),
-                StartDate = request.StartDate.Date,
-                EndDate = request.EndDate.Date,
+                StartDate = request.StartDate?.Date,
+                EndDate = request.EndDate?.Date,
                 SprintGoal = string.IsNullOrWhiteSpace(request.Goal)
                     ? null
                     : request.Goal.Trim(),
@@ -86,19 +117,19 @@ namespace Capstone2026.Server.Controllers
                 IsArchived = false
             };
 
-            _context.Boards.Add(sprint);
+            _context.Boards.Add(board);
             await _context.SaveChangesAsync();
 
             return StatusCode(StatusCodes.Status201Created, new
             {
-                boardId = sprint.BoardId,
-                projectId = sprint.ProjectId,
-                name = sprint.Name,
-                startDate = sprint.StartDate,
-                endDate = sprint.EndDate,
-                goal = sprint.SprintGoal,
-                status = sprint.Status,
-                isArchived = sprint.IsArchived
+                boardId = board.BoardId,
+                projectId = board.ProjectId,
+                name = board.Name,
+                startDate = board.StartDate,
+                endDate = board.EndDate,
+                goal = board.SprintGoal,
+                status = board.Status,
+                isArchived = board.IsArchived
             });
         }
     }

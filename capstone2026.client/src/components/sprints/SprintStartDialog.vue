@@ -38,7 +38,6 @@
                             variant="outlined"
                             density="comfortable"
                             hide-details="auto"
-                            required
                             @update:model-value="validateDates" />
             </div>
 
@@ -50,13 +49,8 @@
                             :min="startDate || undefined"
                             variant="outlined"
                             density="comfortable"
-                            hide-details="auto"
-                            required />
+                            hide-details="auto" />
             </div>
-
-            <p v-if="errorMessage" class="validation-error">
-              {{ errorMessage }}
-            </p>
           </div>
 
           <p v-if="dateError" class="validation-error">
@@ -96,13 +90,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-
-interface SprintConfiguration {
-  name: string
-  startDate: string
-  endDate: string
-  goal: string
-}
+import { type SprintConfiguration } from '@/models/SprintConfiguration.ts'
 
 const props = defineProps<{
   modelValue: boolean
@@ -146,23 +134,16 @@ function closeDialog() {
 }
 
 function submitSprint() {
-  if (
-    !sprintName.value.trim() ||
-    !startDate.value ||
-    !endDate.value ||
-    dateError.value
-  ) {
-    return
+  if (sprintName.value.trim() && dateError.value) {
+    emit('start', {
+      name: sprintName.value.trim(),
+      startDate: startDate.value || null,
+      endDate: endDate.value || null,
+      goal: sprintGoal.value.trim()
+    })
+
+    closeDialog()
   }
-
-  emit('start', {
-    name: sprintName.value.trim(),
-    startDate: startDate.value,
-    endDate: endDate.value,
-    goal: sprintGoal.value.trim()
-  })
-
-  closeDialog()
 }
 </script>
 
