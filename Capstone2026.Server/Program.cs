@@ -14,8 +14,9 @@ var builder = WebApplication.CreateBuilder(args);
 //        builder.Configuration.GetConnectionString("DefaultConnection")));
 
 var connectionString = 
-    builder.Configuration.GetConnectionString("DefaultConnection") 
-    ?? throw new InvalidOperationException("The DefaultConnection connection string is missing.");
+    builder.Configuration.GetConnectionString("PostgresConnection")
+    ?? builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Neither PostgresConnection nor  DefaultConnection is configured.");
 
 var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
 
@@ -74,14 +75,24 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+var frontendUrl = builder.Configuration["FrontendUrl"];
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("VueClient", policy =>
     {
+        var origins = new List<string> { "http://localhost:3000" };
+
+        if (!string.IsNullOrWhiteSpace(frontendUrl))
+        {
+            origins.Add(frontendUrl);
+        }
+
         policy
-            .WithOrigins("http://localhost:3000")
+            .WithOrigins(origins.ToArray())
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
 
@@ -91,8 +102,8 @@ var app = builder.Build();
 
 app.UseCors("VueClient");
 
-app.UseDefaultFiles();
-app.MapStaticAssets();
+//app.UseDefaultFiles();
+//app.MapStaticAssets();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -107,6 +118,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.MapFallbackToFile("/index.html");
+//app.MapFallbackToFile("/index.html");
 
 app.Run();
