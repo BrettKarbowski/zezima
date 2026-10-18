@@ -179,6 +179,48 @@ export const useTaskStore = defineStore('tasks', {
         this.loading = false
       }
     },
+
+    async fetchTask(taskId: number): Promise<Task | null> {
+      this.loading = true
+      this.error = null
+
+      try {
+        const response = await fetch(`/api/tasks/${taskId}`, {
+          credentials: 'include'
+        })
+
+        if (!response.ok) {
+          if (response.status === 404) {
+            return null
+          }
+
+          throw new Error(`Failed to fetch task: ${response.status}`)
+        }
+
+        const task: Task = await response.json()
+
+        const index = this.tasks.findIndex(item => item.taskId === taskId)
+
+        if (index === -1) {
+          this.tasks.push(task)
+        } else {
+          this.tasks[index] = task
+        }
+
+        return task
+      } catch (error) {
+        console.error('Error fetching task:', error)
+
+        this.error = error instanceof Error
+          ? error.message
+          : 'Failed to fetch task'
+
+        throw error
+      } finally {
+        this.loading = false
+      }
+    },
+
     async addComment(
       taskId: number,
       content: string,
