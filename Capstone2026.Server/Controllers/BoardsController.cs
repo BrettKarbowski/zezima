@@ -104,6 +104,21 @@ namespace Capstone2026.Server.Controllers
                 return Forbid();
             }
 
+            // Check if an already active sprint exists for the project
+            var hasActiveBoard = await _context.Boards
+                .AnyAsync(b =>
+                    b.ProjectId == projectId &&
+                    b.Status == "active" &&
+                    !b.IsArchived);
+
+            if (hasActiveBoard)
+            {
+                return Conflict(new
+                {
+                    message = "This project already has an active sprint. Complete or archive it before starting another."
+                });
+            }
+
             var board = new Board
             {
                 ProjectId = projectId,

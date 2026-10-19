@@ -34,7 +34,8 @@
   function goToBoard() {
     router.push({
       name: 'Board',
-      params: { projectId: projectId.value }
+      params: { projectId: projectId.value },
+      query: { ...(route.query.boardId ? { boardId: route.query.boardId } : {} ) }
     })
   }
 

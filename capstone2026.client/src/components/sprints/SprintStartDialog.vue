@@ -37,8 +37,7 @@
                             type="date"
                             variant="outlined"
                             density="comfortable"
-                            hide-details="auto"
-                            @update:model-value="validateDates" />
+                            hide-details="auto" />
             </div>
 
             <div class="form-field">
@@ -134,16 +133,18 @@ function closeDialog() {
 }
 
 function submitSprint() {
-  if (sprintName.value.trim() && dateError.value) {
-    emit('start', {
-      name: sprintName.value.trim(),
-      startDate: startDate.value || null,
-      endDate: endDate.value || null,
-      goal: sprintGoal.value.trim()
-    })
-
-    closeDialog()
+  if (!sprintName.value.trim() || dateError.value) {
+    return
   }
+
+  emit('start', {
+    name: sprintName.value.trim(),
+    startDate: startDate.value || null,
+    endDate: endDate.value || null,
+    goal: sprintGoal.value.trim()
+  })
+
+  closeDialog()
 }
 </script>
 

@@ -81,7 +81,7 @@
 
 
 <script setup lang="ts">
-  import { ref, computed, watch } from 'vue'
+  import { ref, computed, watch, onMounted } from 'vue'
   import axios from 'axios'
   import { useRoute, useRouter } from 'vue-router'
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
@@ -150,6 +150,8 @@
     closeAddTaskForm()
   }
 
+  let initializedProjectId: number | null = null
+
   // Load tasks whenever the selected sprint or project changes
   watch(
     [projectId, boardId],
@@ -158,16 +160,72 @@
 
       if (
         !Number.isInteger(selectedProjectId) ||
-        selectedProjectId <= 0 ||
-        selectedBoardId === null
+        selectedProjectId <= 0
       ) {
+        return
+      }
+
+      // Fetch boards on initial load or when switching projects
+      if (initializedProjectId !== selectedProjectId) {
+        initializedProjectId = selectedProjectId
+
+        try {
+          const response = await axios.get(
+            `/api/projects/${selectedProjectId}/boards`,
+            { withCredentials: true }
+          )
+
+          const boards = response.data as {
+            boardId: number
+            status: string | null
+          }[]
+
+          // Prefer active sprint, otherwise use default board
+          const selectedBoard = boards.find(
+            board => board.status?.toLowerCase() === 'active'
+          ) ?? boards.find(
+            board => board.status?.toLowerCase() === 'default'
+          )
+
+          if (!selectedBoard) {
+            const query = { ...route.query }
+            delete query.boardId
+
+            if (route.query.boardId !== undefined) {
+              await router.replace({ query })
+            }
+
+            return
+          }
+
+          if (selectedBoardId !== selectedBoard.boardId) {
+            await router.replace({
+              query: {
+                ...route.query,
+                boardId: String(selectedBoard.boardId)
+              }
+            })
+
+            // Watcher runs again with new boardId 
+            return
+          }
+        } catch (error) {
+          initializedProjectId = null
+          console.error('Failed to select the active board:', error)
+          clearBoardColumns()
+          return
+        }
+      }
+
+      // No board selected, don't fetch tasks
+      if (selectedBoardId === null) {
         return
       }
 
       try {
         await taskStore.fetchTasks(
           selectedProjectId,
-          selectedBoardId ?? undefined
+          selectedBoardId
         )
 
         syncBoardColumns()
@@ -236,8 +294,9 @@
 
     try {
       const response = await axios.post(
-        `/api/projects/${projectId.value}/sprints`,
-        configuration
+        `/api/projects/${projectId.value}/boards`,
+        configuration,
+        { withCredentials: true }
       )
 
       const newBoardId = Number(response.data.boardId)

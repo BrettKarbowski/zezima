@@ -47,14 +47,15 @@ namespace Capstone2026.Server.Controllers
 
             _context.Backlogs.Add(backlog);
 
-            var board = new Board
+            var defaultBoard = new Board
             {
                 ProjectId = project.ProjectId,
                 Name = $"{project.Name} Board",
+                Status = "default",
                 IsArchived = false
             };
 
-            _context.Boards.Add(board);
+            _context.Boards.Add(defaultBoard);
 
             var projectMember = new ProjectMember
             {
