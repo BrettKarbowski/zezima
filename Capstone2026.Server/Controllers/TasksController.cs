@@ -360,13 +360,6 @@ namespace Capstone2026.Server.Controllers
             await _context.SaveChangesAsync();
 
             return NoContent();
-
-            task.BoardId = boardId;
-            task.LastUpdatedAt = DateTime.UtcNow;
-
-            await _context.SaveChangesAsync();
-
-            return Ok(new { task.TaskId, task.BoardId });
         }
 
         // DELETE: /api/tasks/:taskId
