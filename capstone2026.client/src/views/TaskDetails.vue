@@ -778,8 +778,6 @@
 
           description: editDescription.value,
 
-          boardId: task.value.boardId,
-
           taskDetails: {
             status: editStatus.value,
             priority: editPriority.value,
@@ -941,33 +939,25 @@
     try {
       const taskId = Number(route.params.taskId)
 
-      if (!taskStore.tasks.length) {
-        await taskStore.fetchTasks()
+      if (!Number.isInteger(taskId) || taskId <= 0) {
+        task.value = null
+        return
       }
 
-      task.value =
-        taskStore.tasks.find(
-          item => item.taskId === taskId
-        ) ?? null
+      task.value = await taskStore.fetchTask(taskId)
 
       if (task.value) {
         editTitle.value = task.value.title
         editDescription.value = task.value.description
 
-        editStatus.value =
-          task.value.taskDetails?.status ?? 'toDo'
-
-        editPriority.value =
-          task.value.taskDetails?.priority ?? 'low'
-
-        editTaskType.value =
-          task.value.taskDetails?.taskType ?? 'task'
-
-        editAssigneeIds.value =
-          task.value.assignments?.map(
-            assignment => assignment.userId
-          ) ?? []
+        editStatus.value = task.value.taskDetails?.status ?? 'toDo'
+        editPriority.value = task.value.taskDetails?.priority ?? 'low'
+        editTaskType.value = task.value.taskDetails?.taskType ?? 'task'
+        editAssigneeIds.value = task.value.assignments?.map(assignment => assignment.userId) ?? []
       }
+    } catch (error) {
+      console.error('Failed to load task:', error)
+      task.value = null
     } finally {
       loading.value = false
     }

@@ -4,13 +4,6 @@
       <h1><span>Board</span></h1>
 
       <div class="header-actions">
-        <button type="button"
-                class="start-sprint-btn"
-                @click="isSprintDialogVisible = true">
-          <span class="sprint-icon">▶</span>
-          Start Sprint
-        </button>
-
         <ProjectViewNav />
       </div>
     </div>
@@ -72,10 +65,6 @@
                  @save="addNewTask" />
   </div>
 
-  <SprintStartDialog v-model="isSprintDialogVisible"
-                     :error-message="sprintError"
-                     @start="handleSprintStart" />
-
   <div class="toast" id="toast"></div>
 </template>
 
@@ -89,17 +78,13 @@
   import TaskCard from '@/components/tasks/TaskCard.vue'
   import { useTaskStore } from '@/stores/taskStore'
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
-  import SprintStartDialog from '@/components/sprints/SprintStartDialog.vue'
   import type { Task } from '@/models/Task'
-  import type { SprintConfiguration } from '@/models/SprintConfiguration'
 
   const route = useRoute()
   const router = useRouter()
   const taskStore = useTaskStore()
 
   const isAddTaskVisible = ref(false)
-  const isSprintDialogVisible = ref(false)
-  const sprintError = ref('')
 
   const projectId = computed(() => Number(route.params.projectId))
 
@@ -288,51 +273,7 @@
     }
   }
 
-  async function handleSprintStart(configuration: SprintConfiguration)
-  {
-    sprintError.value = ''
-
-    try {
-      const response = await axios.post(
-        `/api/projects/${projectId.value}/boards`,
-        configuration,
-        { withCredentials: true }
-      )
-
-      const newBoardId = Number(response.data.boardId)
-
-      if (!Number.isInteger(newBoardId) || newBoardId <= 0) {
-        throw new Error(
-          'The server created the sprint but did not return a valid boardId.'
-        )
-      }
-
-      console.log('Sprint created:', response.data)
-
-      // Select the new sprint in the URL
-      await router.replace({
-        query: {
-          ...route.query,
-          boardId: String(newBoardId)
-        }
-      })
-
-      isSprintDialogVisible.value = false
-    } catch (error: unknown) {
-      console.error('Failed to create or open sprint:', error)
-
-      if (axios.isAxiosError(error)) {
-        sprintError.value =
-          error.response?.data?.message ??
-          'Unable to create the sprint. Please try again.'
-      } else {
-        sprintError.value =
-          error instanceof Error
-            ? error.message
-            : 'Unable to create the sprint. Please try again.'
-      }
-    }
-  }
+  
 </script>
 
 <style scoped>
@@ -450,32 +391,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-  .start-sprint-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 10px 16px;
-    border: 1px solid rgba(139, 124, 246, 0.5);
-    border-radius: 8px;
-    background: linear-gradient(135deg, #8b7cf6, #6f5cf0);
-    color: #fff;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-  }
-
-    .start-sprint-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(139, 124, 246, 0.35);
-    }
-
-  .sprint-icon {
-    font-size: 11px;
-  }
-
   .board-notice {
     margin: 24px 32px;
     padding: 32px;
@@ -536,11 +451,6 @@
     }
 
     .add-task-btn {
-      padding: 8px 10px;
-      font-size: 12px;
-    }
-
-    .start-sprint-btn {
       padding: 8px 10px;
       font-size: 12px;
     }

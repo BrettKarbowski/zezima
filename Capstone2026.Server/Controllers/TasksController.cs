@@ -117,6 +117,14 @@ namespace Capstone2026.Server.Controllers
             task.LastUpdatedAt = DateTime.UtcNow;
             task.IsArchived = false;
 
+            // Set defaults for the status and task types
+            task.TaskDetails = JsonDocument.Parse("""
+                {
+                    "status": "toDo",
+                    "taskType": "task"
+                }
+             """);
+
             _context.Tasks.Add(task);
 
             await _context.SaveChangesAsync();
