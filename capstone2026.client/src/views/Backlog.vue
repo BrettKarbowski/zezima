@@ -70,14 +70,14 @@
             <template
               v-if="task.assignments?.length">
               <v-tooltip
-                v-for="user in task.assignments.slice(0, 3)"
-                :key="user.userId"
-                :text="user.username">
+                v-for="assignment in task.assignments.slice(0, 3)"
+                :key="assignment.userId"
+                :text="assignment.user?.username ?? 'Unknown user'">
                 <template #activator="{ props }">
                   <div
                     v-bind="props"
                     class="avatar">
-                    {{ getInitials(user.username) }}
+                    {{ getInitials(assignment.user?.username ?? '?') }}
                   </div>
                 </template>
               </v-tooltip>
@@ -239,8 +239,11 @@
     router.push(`/tasks/${taskId}`)
   }
 
-  onMounted(() => {
-    taskStore.fetchTasks(projectId)
+  onMounted(async () => {
+    await taskStore.fetchTasks(projectId)
+
+    console.log('First task:', taskStore.tasks[0])
+    console.log('First task assignments:', taskStore.tasks[0]?.assignments)
   })
 </script>
 
