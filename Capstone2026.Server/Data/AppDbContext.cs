@@ -138,6 +138,15 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
             entity.Property(e => e.IsArchived)
                 .IsRequired()
                 .HasDefaultValue(false);
+
+            entity.Property(e => e.StartDate)
+                  .HasColumnType("date");
+
+            entity.Property(e => e.EndDate)
+                  .HasColumnType("date");
+
+            entity.Property(e => e.SprintGoal)
+                .HasColumnType("text");
         });
 
         // Task

@@ -5,13 +5,19 @@
 
       <div class="header-actions">
         <ProjectViewNav />
-
-        
       </div>
     </div>
   </header>
 
-  <main class="board" id="board">
+  <div v-if="!boardId" class="board-notice">
+    <h2>No sprint selected</h2>
+    <p>
+      Start a sprint to create a new, empty board.
+      Backlog tasks will not appear here until they are assigned to a sprint.
+    </p>
+  </div>
+
+  <main v-else class="board" id="board">
     <TaskBoard title="To Do"
                status="todo"
                v-model="todoTasks"
@@ -23,30 +29,30 @@
     </TaskBoard>
 
     <TaskBoard title="In Progress"
-           status="inprogress"
-           v-model="inProgressTasks"
-           :task-count="inProgressTasks.length"
-           @change="event => handleTaskChange(event, 'inProgress')">
+               status="inprogress"
+               v-model="inProgressTasks"
+               :task-count="inProgressTasks.length"
+               @change="event => handleTaskChange(event, 'inProgress')">
       <template #default="{ task }">
         <TaskCard :task="task" />
       </template>
     </TaskBoard>
 
     <TaskBoard title="In Review"
-           status="review"
-           v-model="reviewTasks"
-           :task-count="reviewTasks.length"
-           @change="event => handleTaskChange(event, 'review')">
+               status="review"
+               v-model="reviewTasks"
+               :task-count="reviewTasks.length"
+               @change="event => handleTaskChange(event, 'review')">
       <template #default="{ task }">
         <TaskCard :task="task" />
       </template>
     </TaskBoard>
 
     <TaskBoard title="Done"
-           status="done"
-           v-model="doneTasks"
-           :task-count="doneTasks.length"
-           @change="event => handleTaskChange(event, 'done')">
+               status="done"
+               v-model="doneTasks"
+               :task-count="doneTasks.length"
+               @change="event => handleTaskChange(event, 'done')">
       <template #default="{ task }">
         <TaskCard :task="task" />
       </template>
@@ -62,8 +68,10 @@
   <div class="toast" id="toast"></div>
 </template>
 
+
 <script setup lang="ts">
-  import { ref, computed, onMounted } from 'vue'
+  import { ref, computed, watch, onMounted } from 'vue'
+  import axios from 'axios'
   import { useRoute, useRouter } from 'vue-router'
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
   import TaskBoard from '@/components/tasks/TaskBoard.vue'
@@ -71,19 +79,41 @@
   import { useTaskStore } from '@/stores/taskStore'
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
   import type { Task } from '@/models/Task'
-  
+
   const route = useRoute()
   const router = useRouter()
   const taskStore = useTaskStore()
 
   const isAddTaskVisible = ref(false)
 
-  const projectId = Number(route.params.projectId)
+  const projectId = computed(() => Number(route.params.projectId))
+
+  // Read the selected sprint from the URL
+  const boardId = computed<number | null>(() => {
+    const value = route.query.boardId
+
+    if (typeof value !== 'string') {
+      return null
+    }
+
+    const parsed = Number(value)
+
+    return Number.isInteger(parsed) && parsed > 0
+      ? parsed
+      : null
+  })
 
   const todoTasks = ref<Task[]>([])
   const inProgressTasks = ref<Task[]>([])
   const reviewTasks = ref<Task[]>([])
   const doneTasks = ref<Task[]>([])
+
+  function clearBoardColumns() {
+    todoTasks.value = []
+    inProgressTasks.value = []
+    reviewTasks.value = []
+    doneTasks.value = []
+  }
 
   function syncBoardColumns() {
     todoTasks.value = taskStore.tasks.filter(task => task.taskDetails?.status === 'toDo')
@@ -105,6 +135,93 @@
     closeAddTaskForm()
   }
 
+  let initializedProjectId: number | null = null
+
+  // Load tasks whenever the selected sprint or project changes
+  watch(
+    [projectId, boardId],
+    async ([selectedProjectId, selectedBoardId]) => {
+      clearBoardColumns()
+
+      if (
+        !Number.isInteger(selectedProjectId) ||
+        selectedProjectId <= 0
+      ) {
+        return
+      }
+
+      // Fetch boards on initial load or when switching projects
+      if (initializedProjectId !== selectedProjectId) {
+        initializedProjectId = selectedProjectId
+
+        try {
+          const response = await axios.get(
+            `/api/projects/${selectedProjectId}/boards`,
+            { withCredentials: true }
+          )
+
+          const boards = response.data as {
+            boardId: number
+            status: string | null
+          }[]
+
+          // Prefer active sprint, otherwise use default board
+          const selectedBoard = boards.find(
+            board => board.status?.toLowerCase() === 'active'
+          ) ?? boards.find(
+            board => board.status?.toLowerCase() === 'default'
+          )
+
+          if (!selectedBoard) {
+            const query = { ...route.query }
+            delete query.boardId
+
+            if (route.query.boardId !== undefined) {
+              await router.replace({ query })
+            }
+
+            return
+          }
+
+          if (selectedBoardId !== selectedBoard.boardId) {
+            await router.replace({
+              query: {
+                ...route.query,
+                boardId: String(selectedBoard.boardId)
+              }
+            })
+
+            // Watcher runs again with new boardId 
+            return
+          }
+        } catch (error) {
+          initializedProjectId = null
+          console.error('Failed to select the active board:', error)
+          clearBoardColumns()
+          return
+        }
+      }
+
+      // No board selected, don't fetch tasks
+      if (selectedBoardId === null) {
+        return
+      }
+
+      try {
+        await taskStore.fetchTasks(
+          selectedProjectId,
+          selectedBoardId
+        )
+
+        syncBoardColumns()
+      } catch (error) {
+        console.error('Failed to load sprint tasks:', error)
+        clearBoardColumns()
+      }
+    },
+    { immediate: true }
+  )
+
   async function handleTaskChange(
     event: {
       added?: { element: Task; newIndex: number }
@@ -113,7 +230,7 @@
     },
     newStatus: 'toDo' | 'inProgress' | 'review' | 'done'
   ) {
-    if (event.added) {
+    if (boardId.value !== null && event.added) {
       const task = event.added.element
       const previousStatus = task.taskDetails?.status ?? 'toDo'
 
@@ -122,8 +239,6 @@
           await taskStore.updateTask(task.taskId, {
             title: task.title,
             description: task.description,
-            boardId: task.boardId,
-
             taskDetails: {
               ...task.taskDetails,
               status: newStatus,
@@ -140,29 +255,25 @@
           }
 
           task.taskDetails = { ...task.taskDetails, status: newStatus }
+
+          syncBoardColumns()
         } catch (error) {
           console.error('Failed to update task status:', error)
 
-          // Restore original board after failed update
+          // Reload the currently selected sprint after a failed update.
           try {
-            await taskStore.fetchTasks(projectId)
+            await taskStore.fetchTasks(projectId.value, boardId.value)
             syncBoardColumns()
           } catch (reloadError) {
-            console.error('Failed to reload tasks:', reloadError)
+            console.error('Failed to reload sprint tasks:', reloadError)
+            clearBoardColumns()
           }
         }
       }
     }
   }
 
-  onMounted(async () => {
-    try {
-      await taskStore.fetchTasks(projectId)
-      syncBoardColumns()
-    } catch (error) {
-      console.error('Failed to load board tasks:', error)
-    }
-  })
+  
 </script>
 
 <style scoped>
@@ -185,17 +296,17 @@
     box-sizing: border-box;
   }
 
-  .header-content h1 {
+    .header-content h1 {
       margin: 0;
       font-size: 22px;
       font-weight: 600;
       flex-shrink: 0;
-  }
+    }
 
-  .header-content h1 span {
-      color: #8b7cf6;
-      font-weight: bold;
-  }
+      .header-content h1 span {
+        color: #8b7cf6;
+        font-weight: bold;
+      }
 
   .header-actions {
     display: flex;
@@ -219,10 +330,10 @@
     transition: box-shadow 0.25s ease;
   }
 
-  .add-task-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 18px rgba(139, 124, 246, 0.5);
-  }
+    .add-task-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(139, 124, 246, 0.5);
+    }
 
   .board {
     display: flex;
@@ -243,8 +354,8 @@
     color: #fff;
   }
 
-  .btn-primary:hover {
-    transform: translateY(-2px);
+    .btn-primary:hover {
+      transform: translateY(-2px);
     }
 
   .btn-secondary {
@@ -253,9 +364,9 @@
     border: 1px solid #2e3856;
   }
 
-  .btn-secondary:hover {
-    color: #eef1f8;
-    border-color: #9aa4c2;
+    .btn-secondary:hover {
+      color: #eef1f8;
+      border-color: #9aa4c2;
     }
 
   .toast {
@@ -275,43 +386,73 @@
     transition: all 0.25s ease;
   }
 
-  .toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+  .board-notice {
+    margin: 24px 32px;
+    padding: 32px;
+    border: 1px solid #2e3856;
+    border-radius: 12px;
+    background: #161c2c;
+    color: #eef1f8;
   }
+
+    .board-notice h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+    }
+
+    .board-notice p {
+      margin: 0;
+      color: #9aa4c2;
+      line-height: 1.6;
+    }
 
   /* Smaller tablets and phones */
   @media (max-width: 768px) {
-      .header-content {
-          padding: 14px 16px;
-          gap: 10px;
-          flex-wrap: wrap;
-      }
-      .app-header h1 {
-          font-size: 20px;
-      }
-      .board {
-          padding: 20px 16px;
-          gap: 12px;
-      }
+    .header-content {
+      padding: 14px 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .app-header h1 {
+      font-size: 20px;
+    }
+
+    .board {
+      padding: 20px 16px;
+      gap: 12px;
+    }
+
+    .board-notice {
+      margin: 20px 16px;
+      padding: 24px;
+    }
   }
 
   /* Narrow phones */
   @media (max-width: 400px) {
-      .header-content {
-          padding: 12px;
-          gap: 8px;
-      }
-      .app-header h1 {
-          font-size: 18px;
-      }
-      .board {
-          padding: 16px 12px;
-          gap: 10px;
-      }
-      .add-task-btn {
-          padding: 8px 10px;
-          font-size: 12px;
-      }
+    .header-content {
+      padding: 12px;
+      gap: 8px;
+    }
+
+    .app-header h1 {
+      font-size: 18px;
+    }
+
+    .board {
+      padding: 16px 12px;
+      gap: 10px;
+    }
+
+    .add-task-btn {
+      padding: 8px 10px;
+      font-size: 12px;
+    }
   }
 </style>
