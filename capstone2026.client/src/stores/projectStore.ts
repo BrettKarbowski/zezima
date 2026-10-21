@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { Project } from '@/models/Project'
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+
 export const useProjectStore = defineStore('project', () => {
   const projects = ref<Project[]>([])
   const currentProject = ref<Project | null>(null)
@@ -12,7 +14,7 @@ export const useProjectStore = defineStore('project', () => {
     loading.value = true;
 
     try {
-      const response = await fetch('/api/projects', {
+      const response = await fetch(`${API_BASE_URL}/api/projects`, {
         credentials: 'include'
       });
 
@@ -27,7 +29,7 @@ export const useProjectStore = defineStore('project', () => {
   }
 
   async function fetchOneProject(projectId: number) {
-    const response = await fetch(`/api/projects/${projectId}`, {
+    const response = await fetch(`${ API_BASE_URL }/api/projects/${projectId}`, {
       credentials: 'include'
     });
 
@@ -39,7 +41,7 @@ export const useProjectStore = defineStore('project', () => {
   }
 
   async function createProject(name: string, description: string) {
-    const response = await fetch('/api/projects', {
+    const response = await fetch(`${API_BASE_URL}/api/projects`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'

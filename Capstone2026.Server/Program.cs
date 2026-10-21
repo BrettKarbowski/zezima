@@ -55,8 +55,8 @@ builder.Services.AddIdentity<User, IdentityRole<int>>(options =>
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.HttpOnly = true;
-    options.Cookie.SameSite = SameSiteMode.Lax;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 
     options.Events.OnRedirectToLogin = context =>
     {
@@ -81,7 +81,11 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("VueClient", policy =>
     {
-        var origins = new List<string> { "http://localhost:3000" };
+        var origins = new List<string> 
+        { 
+            "http://localhost:3000",
+            "http://localhost:5173"
+        };
 
         if (!string.IsNullOrWhiteSpace(frontendUrl))
         {
