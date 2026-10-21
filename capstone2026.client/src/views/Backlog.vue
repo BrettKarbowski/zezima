@@ -101,6 +101,16 @@
           </div>
 
         </div>
+
+        <div class="task-actions" @click.stop>
+          <button
+            v-if="activeSprintBoardId !== null && task.boardId !== activeSprintBoardId"
+            class="add-to-sprint-btn"
+            type="button"
+            @click="addTaskToSprint(task.taskId)">
+            + Add to sprint
+          </button>
+        </div>
       </div>
 
       <div
@@ -145,10 +155,14 @@
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
   import { useTaskStore } from '@/stores/taskStore'
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
+  import axios from 'axios'
 
   const route = useRoute()
   const router = useRouter()
   const taskStore = useTaskStore()
+
+  const activeSprintBoardId = ref<number | null>(null)
+  const isMovingTask = ref(false)
 
   const projectId = Number(route.params.projectId)
   const isAddTaskVisible = ref(false)
@@ -169,6 +183,52 @@
       start + itemsPerPage
     )
   })
+
+  async function loadActiveSprint() {
+    try {
+      const response = await axios.get(
+        `/api/projects/${projectId}/boards`,
+        { withCredentials: true }
+      )
+
+      const boards = response.data as {
+        boardId: number
+        status: string | null
+      }[]
+
+      const activeSprint = boards.find(
+        board => board.status?.toLowerCase() === 'active'
+      )
+
+      activeSprintBoardId.value = activeSprint?.boardId ?? null
+    } catch (error) {
+      console.error('Failed to load active sprint:', error)
+      activeSprintBoardId.value = null
+    }
+  }
+
+  async function addTaskToSprint(taskId: number) {
+    if (activeSprintBoardId.value === null || isMovingTask.value) {
+      return
+    }
+
+    isMovingTask.value = true
+
+    try {
+      await axios.patch(
+        `/api/tasks/${taskId}/board`,
+        JSON.stringify(activeSprintBoardId.value),
+        { withCredentials: true, headers: { 'Content-Type': 'application/json'} }
+      )
+
+      // Refresh the backlog so the moved task disappears
+      await taskStore.fetchTasks(projectId)
+    } catch (error) {
+      console.error('Failed to add task to sprint:', error)
+    } finally {
+      isMovingTask.value = false
+    }
+  }
 
   function showAddTask() {
     isAddTaskVisible.value = true
@@ -239,8 +299,11 @@
     router.push(`/tasks/${taskId}`)
   }
 
-  onMounted(() => {
-    taskStore.fetchTasks(projectId)
+  onMounted(async () => {
+    await Promise.all([
+      taskStore.fetchTasks(projectId),
+      loadActiveSprint()
+    ])
   })
 </script>
 
@@ -417,6 +480,33 @@
   color: #9aa4c2;
   font-size: 11.5px;
 }
+
+.task-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.add-to-sprint-btn {
+  background: #8b7cf6;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+  .add-to-sprint-btn:hover {
+    background: #7565ed;
+  }
+
+  .add-to-sprint-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 
 .status-dot {
   width: 6px;

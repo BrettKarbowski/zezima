@@ -324,13 +324,34 @@ namespace Capstone2026.Server.Controllers
 
             if (boardId.HasValue)
             {
-                var boardExists = await _context.Boards.AnyAsync(b =>
+                var targetBoard = await _context.Boards.FirstOrDefaultAsync(b =>
                     b.BoardId == boardId.Value &&
-                    b.ProjectId == projectId.Value);
+                    b.ProjectId == projectId.Value &&
+                    !b.IsArchived);
 
-                if (!boardExists)
-                    return BadRequest(new { message = "Invalid board for this project." });
+                if (targetBoard == null)
+                {
+                    return BadRequest(new
+                    {
+                        message = "Invalid board for this project."
+                    });
+                }
+
+                if (targetBoard.Status != "active")
+                {
+                    return BadRequest(new
+                    {
+                        message = "Tasks can only be moved to an active sprint."
+                    });
+                }
             }
+
+            task.BoardId = boardId;
+            task.LastUpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
 
             task.BoardId = boardId;
             task.LastUpdatedAt = DateTime.UtcNow;
@@ -495,11 +516,6 @@ namespace Capstone2026.Server.Controllers
                 }
 
                 query = query.Where(t => t.BoardId == boardId.Value);
-            }
-            else
-            {
-                // Without a board ID, return only unassigned backlog tasks.
-                query = query.Where(t => t.BoardId == null);
             }
 
             var tasks = await query
