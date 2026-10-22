@@ -25,7 +25,7 @@
          >
       <div class="nav-left">
         <router-link to="/" @click="closeMenu">Home</router-link>
-        <router-link to="/projects" @click="closeMenu">Projects</router-link>
+        <router-link v-if="authStore.user" to="/projects" @click="closeMenu">Projects</router-link>
       </div>
 
       <div class="nav-right">
