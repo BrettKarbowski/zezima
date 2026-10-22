@@ -340,15 +340,15 @@
     }
 
   .board {
-    display: flex;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
-    padding: 24px 32px;
+    padding: 24px 12px;
     width: 100%;
     margin: 0;
     box-sizing: border-box;
-    overflow-x: auto;
-    align-items: flex-start;
+    align-items: stretch;
+    min-width: 0;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
   }
@@ -428,8 +428,14 @@
     }
 
     .board {
-      padding: 20px 16px;
-      gap: 12px;
+        display: flex;
+        flex-direction: row;
+        padding: 20px 16px;
+        gap: 12px;
+        overflow-x: auto;
+        align-items: flex-start;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
     }
 
     .board-notice {

@@ -69,15 +69,16 @@
     display: flex;
     flex-direction: column;
 
-    min-width: 340px;
-    width: 540px;
-    height: 650px;
-    flex-shrink: 0;
+    min-width: 0;
+    width: 100%;
+    height: min(650px, calc(100dvh - 220px));
+    min-height: 400px;
+    flex-shrink: 1;
     overflow: hidden;
     box-sizing: border-box;
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 768px) {
       .column {
           width: 280px;
           min-width: 280px;
@@ -85,6 +86,7 @@
           height: 70dvh;
           min-height: 400px;
           max-height: 700px;
+          flex-shrink: 0;
       }
   }
 
