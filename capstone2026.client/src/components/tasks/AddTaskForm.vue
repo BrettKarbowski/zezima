@@ -1,31 +1,43 @@
 <template>
-  <div class="modal-overlay" id="modalOverlay">
-    <div class="modal">
-      <h3 id="modalTitle">Add New Task</h3>
+  <div class="add-task">
+    <button v-if="!isCreating"
+            class="add-task-trigger"
+            type="button"
+            @click="startCreating">
+      <span class="plus">+</span>
+      Add a task
+    </button>
 
-      <label for="taskTitle">Title</label>
-      <input type="text" v-model="title" id="taskTitle" placeholder="Enter task title" maxlength="60" />
+    <div v-else class="add-task-editor">
+      <input ref="titleInput"
+             v-model="title"
+             type="text"
+             placeholder="Enter a task title"
+             maxlength="60"
+             aria-label="New task title"
+             @keydown.enter.prevent="saveTask"
+             @keydown.esc="cancelCreating" />
 
-      <label for="taskDescription">Description</label>
-      <textarea v-model="description" id="taskDescription" placeholder="Add more details..." rows="3"></textarea>
+      <div class="actions">
+        <button class="save-btn"
+                type="button"
+                :disabled="!title.trim()"
+                @click="saveTask">
+          Add
+        </button>
 
-      <label for="taskPriority">Priority</label>
-      <select v-model="priority" id="taskPriority">
-        <option value="low">Low</option>
-        <option value="medium">Medium</option>
-        <option value="high">High</option>
-      </select>
-
-      <div class="modal-actions">
-        <button class="cancel-btn" @click="emit('close')">Cancel</button>
-        <button class="save-btn" @click="saveTask">Save</button>
+        <button class="cancel-btn"
+                type="button"
+                @click="cancelCreating">
+          Cancel
+        </button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { ref } from 'vue'
+  import { nextTick, ref } from 'vue'
 
   const emit = defineEmits<{
     close: []
@@ -38,83 +50,129 @@
     }]
   }>()
 
+  const isCreating = ref(false)
   const title = ref('')
-  const description = ref('')
-  const priority = ref('low')
+  const titleInput = ref<HTMLInputElement | null>(null)
+
+  function startCreating() {
+    isCreating.value = true
+
+    nextTick(() => {
+      titleInput.value?.focus()
+    })
+  }
+
+  function cancelCreating() {
+    title.value = ''
+    isCreating.value = false
+    emit('close')
+  }
 
   function saveTask() {
+    const trimmedTitle = title.value.trim()
+
+    if (!trimmedTitle) {
+      return
+    }
+
     emit('save', {
-      title: title.value,
-      description: description.value,
+      title: trimmedTitle,
+      description: '',
       taskDetails: {
-        priority: priority.value
+        priority: 'low'
       }
     })
+
+    title.value = ''
+    isCreating.value = false
   }
 </script>
 
 <style scoped>
-  .modal-overlay {
-    display: flex;
-    position: fixed;
-    inset: 0;
-    background: rgba(5, 8, 16, 0.7);
-    backdrop-filter: blur(3px);
-    align-items: center;
-    justify-content: center;
-    z-index: 100;
-  }
-
-  .modal-overlay.active {
-    display: flex;
-  }
-
-  .modal {
-    background: #1a2136;
-    border: 1px solid #2e3856;
-    border-radius: 8px;
-    padding: 26px;
-    width: 90%;
-    max-width: 420px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    animation: pop 0.5s ease;
-  }
-
-  .modal h3 {
-    margin-bottom: 16px;
-    font-size: 18px;
-  }
-
-  .modal label {
-    display: block;
-    font-size: 12.5px;
-    color: #9aa4c2;
-    margin: 12px 0 6px;
-  }
-
-  .modal input,
-  .modal textarea,
-  .modal select {
+  .add-task {
     width: 100%;
-    background: #232b45;
-    border: 1px solid #2e3856;
-    color: #eef1f8;
-    padding: 10px 12px;
-    border-radius: 5px;
-    font-size: 13.5px;
-    resize: none;
+    margin: 8px 0;
   }
 
-  .modal input:focus,
-  .modal textarea:focus,
-  .modal select:focus {
-    outline: 1px solid #8b7cf6;
+  .add-task-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #9aa4c2;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
   }
 
-  .modal-actions {
+    .add-task-trigger:hover {
+      background: #232b45;
+      color: #eef1f8;
+    }
+
+  .plus {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .add-task-editor {
+    padding: 12px;
+    background: #1a2136;
+    border: 1px solid #8b7cf6;
+    border-radius: 8px;
+  }
+
+    .add-task-editor input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #2e3856;
+      border-radius: 5px;
+      outline: #232b45;
+      color: #eef1f8;
+      font: inherit;
+    }
+
+      .add-task-editor input:focus {
+        border-color: #8b7cf6;
+      }
+
+  .actions {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
-    margin-top: 22px;
+    margin-top: 12px;
   }
+
+    .actions button {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 5px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+  .save-btn {
+    background: #8b7cf6;
+    color: white;
+  }
+
+    .save-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+  .cancel-btn {
+    background: #232b45;
+    color: #eef1f8;
+  }
+
+    .cancel-btn:hover {
+      background: #2e3856;
+    }
 </style>
