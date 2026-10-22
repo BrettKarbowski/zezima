@@ -20,11 +20,6 @@
 
     <section class="backlog-header">
       <div>
-        <div class="backlog-create-task">
-          <button class="add-task-btn" @click="showAddTask">
-            + Create
-          </button>
-        </div>
         <p>
           {{ taskStore.tasks.length }}
           {{ taskStore.tasks.length === 1 ? 'task' : 'tasks' }}
@@ -33,6 +28,8 @@
     </section>
 
     <section class="task-list">
+      <AddTaskForm @save="addNewTask" />
+
       <div
         v-for="task in paginatedTasks"
         :key="task.taskId"
@@ -148,12 +145,6 @@
 
   </main>
 
-  <div v-if="isAddTaskVisible">
-    <AddTaskForm
-      @close="closeAddTaskForm"
-      @save="addNewTask" />
-  </div>
-
   <SprintStartDialog v-model="isSprintDialogVisible"
                    :error-message="sprintError"
                    @start="handleSprintStart" />
@@ -185,7 +176,6 @@
   const isMovingTask = ref(false)
 
   const projectId = Number(route.params.projectId)
-  const isAddTaskVisible = ref(false)
 
   const page = ref(1)
 
@@ -294,13 +284,6 @@
     }
   }
 
-  function showAddTask() {
-    isAddTaskVisible.value = true
-  }
-
-  function closeAddTaskForm() {
-    isAddTaskVisible.value = false
-  }
 
   async function addNewTask(task: {
     title: string
@@ -311,7 +294,6 @@
   }) {
     try {
       await taskStore.createTask(projectId, task)
-      closeAddTaskForm()
     } catch (error) {
       console.error('Failed to create task:', error)
     }
