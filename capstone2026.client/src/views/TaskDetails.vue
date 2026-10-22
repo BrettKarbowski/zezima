@@ -545,6 +545,10 @@
   const router = useRouter()
   const taskStore = useTaskStore()
 
+  const API_BASE_URL = (
+    import.meta.env.VITE_API_URL ?? ''
+  ).replace(/\/$/, '')
+
   const loading = ref(true)
   const saving = ref(false)
 
@@ -800,14 +804,14 @@
 
         formData.append('file', file)
 
-        const response = await axios.post<TaskAttachment>(`/api/tasks/${task.value!.taskId}/attachments`, formData)
+        const response = await axios.post<TaskAttachment>(`${API_BASE_URL}/api/tasks/${task.value!.taskId}/attachments`, formData)
 
         task.value!.attachments ??= []
         task.value!.attachments.push(response.data)
       }
 
       for (const attachment of attachmentsToRemove.value) {
-        const response = await axios.delete<TaskAttachment[]>(`/api/tasks/${task.value!.taskId}/attachments/${attachment.attachmentId}`)
+        const response = await axios.delete<TaskAttachment[]>(`${API_BASE_URL}/api/tasks/${task.value!.taskId}/attachments/${attachment.attachmentId}`)
 
         task.value!.attachments = response.data
       }
@@ -849,7 +853,7 @@
     if (task.value) {
       try {
         const response = await axios.get(
-          `/api/tasks/${task.value.taskId}/attachments/${attachment.attachmentId}`,
+          `${API_BASE_URL}/api/tasks/${task.value.taskId}/attachments/${attachment.attachmentId}`,
           {
             responseType: 'blob',
             withCredentials: true
@@ -1041,16 +1045,31 @@
   }
 
   async function loadUsers() {
-    const response = await axios.get<UserOption[]>('/api/users')
+    const response = await axios.get<UserOption[]>(`${API_BASE_URL}/api/users`,
+      {
+        withCredentials: true
+      })
 
     userOptions.value = response.data
   }
 
   onMounted(async () => {
-    await Promise.all([
-      loadTask(),
-      loadUsers()
-    ])
+    try {
+      await Promise.all([
+        loadTask(),
+        loadUsers()
+      ])
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        console.error('API request failed:', {
+          url: error.config?.url,
+          status: error.response?.status,
+          data: error.response?.data
+        })
+      } else {
+        console.error('Loading failed:', error)
+      }
+    }
   })
 
 </script>

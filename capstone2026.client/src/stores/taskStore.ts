@@ -26,7 +26,7 @@ export const useTaskStore = defineStore('tasks', {
         }
 
         const query = params.toString()
-        const url = `/api/projects/${projectId}/tasks${query ? `?${query}` : ''
+        const url = `${API_BASE_URL}/api/projects/${projectId}/tasks${query ? `?${query}` : ''
           }`
 
         const response = await fetch(url, {
@@ -174,7 +174,7 @@ export const useTaskStore = defineStore('tasks', {
       this.error = null
 
       try {
-        const response = await fetch(`/api/tasks/${taskId}/board`, {
+        const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}/board`, {
           method: 'PATCH',
           credentials: 'include',
           headers: {
@@ -264,7 +264,7 @@ export const useTaskStore = defineStore('tasks', {
       this.error = null
 
       try {
-        const response = await fetch(`/api/tasks/${taskId}`, {
+        const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
           credentials: 'include'
         })
 

@@ -84,10 +84,11 @@ builder.Services.AddCors(options =>
         var origins = new List<string> 
         { 
             "http://localhost:3000",
-            "http://localhost:5173"
+            "http://localhost:5173",
+            "https://victorious-field-0c4c0c810.2.azurestaticapps.net"
         };
 
-        if (!string.IsNullOrWhiteSpace(frontendUrl))
+        if (!string.IsNullOrWhiteSpace(frontendUrl) && !origins.Contains(frontendUrl))
         {
             origins.Add(frontendUrl);
         }
