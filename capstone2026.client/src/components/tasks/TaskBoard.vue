@@ -115,8 +115,8 @@
     }
 
   .dot {
-    width: 9px;
-    height: 9px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
     display: inline;
   }
@@ -139,11 +139,11 @@
 
   .task-count {
     background: #232b45;
-    color: #9aa4c2;
-    font-size: 12px;
+    color: white;
+    font-size: 20px;
     font-weight: 600;
-    padding: 2px 9px;
-    border-radius: 20px;
+    padding: 2px 12px;
+    border-radius: 50%;
   }
 
   .task-list {
