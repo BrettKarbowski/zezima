@@ -51,7 +51,7 @@ namespace Capstone2026.Server.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("BoardId"));
 
                     b.Property<DateTime?>("EndDate")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("date");
 
                     b.Property<bool>("IsArchived")
                         .ValueGeneratedOnAdd()
@@ -66,8 +66,11 @@ namespace Capstone2026.Server.Migrations
                     b.Property<int>("ProjectId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("SprintGoal")
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("StartDate")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("date");
 
                     b.Property<string>("Status")
                         .HasMaxLength(50)
@@ -563,8 +566,7 @@ namespace Capstone2026.Server.Migrations
 
             modelBuilder.Entity("Capstone2026.Server.Models.Project", b =>
                 {
-                    b.Navigation("Backlog")
-                        .IsRequired();
+                    b.Navigation("Backlog");
 
                     b.Navigation("Boards");
 

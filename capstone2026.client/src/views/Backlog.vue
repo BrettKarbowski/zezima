@@ -4,7 +4,13 @@
       <h1><span>Backlog</span></h1>
 
       <div class="header-actions">
-
+        <button v-if="activeSprintBoardId === null"
+                type="button"
+                class="start-sprint-btn"
+                @click="isSprintDialogVisible = true">
+          <span class="sprint-icon">▶</span>
+          Start Sprint
+        </button>
         <ProjectViewNav />
       </div>
     </div>
@@ -101,6 +107,16 @@
           </div>
 
         </div>
+
+        <div class="task-actions" @click.stop>
+          <button
+            v-if="activeSprintBoardId !== null && task.boardId !== activeSprintBoardId"
+            class="add-to-sprint-btn"
+            type="button"
+            @click="addTaskToSprint(task.taskId)">
+            + Add to sprint
+          </button>
+        </div>
       </div>
 
       <div
@@ -137,6 +153,10 @@
       @close="closeAddTaskForm"
       @save="addNewTask" />
   </div>
+
+  <SprintStartDialog v-model="isSprintDialogVisible"
+                   :error-message="sprintError"
+                   @start="handleSprintStart" />
 </template>
 
 <script setup lang="ts">
@@ -145,10 +165,20 @@
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
   import { useTaskStore } from '@/stores/taskStore'
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
+  import axios from 'axios'
+  import SprintStartDialog from '@/components/sprints/SprintStartDialog.vue'
+  import type { Task } from '@/models/Task'
+  import type { SprintConfiguration } from '@/models/SprintConfiguration'
 
   const route = useRoute()
   const router = useRouter()
   const taskStore = useTaskStore()
+
+  const isSprintDialogVisible = ref(false)
+  const sprintError = ref('')
+
+  const activeSprintBoardId = ref<number | null>(null)
+  const isMovingTask = ref(false)
 
   const projectId = Number(route.params.projectId)
   const isAddTaskVisible = ref(false)
@@ -169,6 +199,96 @@
       start + itemsPerPage
     )
   })
+
+  async function handleSprintStart(configuration: SprintConfiguration)
+  {
+    sprintError.value = ''
+
+    try {
+      const response = await axios.post(
+        `/api/projects/${projectId}/boards`,
+        configuration,
+        { withCredentials: true }
+      )
+
+      const newBoardId = Number(response.data.boardId)
+
+      if (!Number.isInteger(newBoardId) || newBoardId <= 0) {
+        throw new Error('The server did not return a valid boardId.')
+      }
+
+      console.log('Sprint created:', response.data)
+
+      isSprintDialogVisible.value = false
+
+      // Navigate to newly created board
+      await router.push({
+        name: 'Board',
+        params: { projectId },
+        query: { boardId: String(newBoardId) }
+      })
+    } catch (error: unknown) {
+      console.error('Failed to start sprint:', error)
+
+      sprintError.value = axios.isAxiosError(error)
+        ? error.response?.data?.message ?? 'Unable to start the sprint.'
+        : error instanceof Error
+          ? error.message
+          : 'Unable to start the sprint.'
+    }
+  }
+
+  async function loadActiveSprint() {
+    try {
+      const response = await axios.get(
+        `/api/projects/${projectId}/boards`,
+        { withCredentials: true }
+      )
+
+      const boards = response.data as {
+        boardId: number
+        status: string | null
+      }[]
+
+      const activeSprint = boards.find(
+        board => board.status?.toLowerCase() === 'active'
+      )
+
+      activeSprintBoardId.value = activeSprint?.boardId ?? null
+    } catch (error) {
+      console.error('Failed to load active sprint:', error)
+      activeSprintBoardId.value = null
+    }
+  }
+
+  async function addTaskToSprint(taskId: number) {
+    if (activeSprintBoardId.value === null || isMovingTask.value) {
+      return
+    }
+
+    isMovingTask.value = true
+
+    try {
+      await axios.patch(
+        `/api/tasks/${taskId}/board`,
+        JSON.stringify(activeSprintBoardId.value),
+        { withCredentials: true, headers: { 'Content-Type': 'application/json'} }
+      )
+
+      // Refresh the specific task within the backlog
+      const task = taskStore.tasks.find(
+        task => task.taskId === taskId
+      )
+
+      if (task) {
+        task.boardId = activeSprintBoardId.value
+      }
+    } catch (error) {
+      console.error('Failed to add task to sprint:', error)
+    } finally {
+      isMovingTask.value = false
+    }
+  }
 
   function showAddTask() {
     isAddTaskVisible.value = true
@@ -238,15 +358,15 @@
   function openTask(taskId: number) {
     router.push(`/tasks/${taskId}`)
   }
-
+  
   onMounted(async () => {
-    await taskStore.fetchTasks(projectId)
+    await Promise.all([
+      taskStore.fetchTasks(projectId),
+      loadActiveSprint()
+    ])
 
     console.log('First task:', taskStore.tasks[0])
-    console.log(
-      'First task assignments:',
-      taskStore.tasks[0]?.assignments
-    )
+    console.log('First task assignments:', taskStore.tasks[0]?.assignments)
   })
 </script>
 
@@ -424,6 +544,33 @@
   font-size: 11.5px;
 }
 
+.task-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.add-to-sprint-btn {
+  background: #8b7cf6;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+  .add-to-sprint-btn:hover {
+    background: #7565ed;
+  }
+
+  .add-to-sprint-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
 .status-dot {
   width: 6px;
   height: 6px;
@@ -575,6 +722,32 @@
     margin-left: auto;
 }
 
+  .start-sprint-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: 1px solid rgba(139, 124, 246, 0.5);
+    border-radius: 8px;
+    background: linear-gradient(135deg, #8b7cf6, #6f5cf0);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+    .start-sprint-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(139, 124, 246, 0.35);
+    }
+
+  .sprint-icon {
+    font-size: 11px;
+  }
+
   /* Smaller tablets and phones */
   @media (max-width: 768px) {
     .header-content {
@@ -646,6 +819,11 @@
     }
 
     .add-task-btn {
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .start-sprint-btn {
       padding: 8px 10px;
       font-size: 12px;
     }

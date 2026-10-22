@@ -778,8 +778,6 @@
 
           description: editDescription.value,
 
-          boardId: task.value.boardId,
-
           taskDetails: {
             status: editStatus.value,
             priority: editPriority.value,
@@ -951,6 +949,7 @@
       if (task.value) {
         editTitle.value = task.value.title
         editDescription.value = task.value.description
+
         editStatus.value = task.value.taskDetails?.status ?? 'toDo'
         editPriority.value = task.value.taskDetails?.priority ?? 'low'
         editTaskType.value = task.value.taskDetails?.taskType ?? 'task'
@@ -959,7 +958,6 @@
     } catch (error) {
       console.error('Failed to load task:', error)
       task.value = null
-
     } finally {
       loading.value = false
     }

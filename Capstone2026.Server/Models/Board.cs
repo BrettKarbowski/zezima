@@ -9,6 +9,7 @@
         public DateTime? EndDate { get; set; }
         public string? Status { get; set; }
         public bool IsArchived { get; set; }
+        public string? SprintGoal { get; set; }
 
         // Relationships
         public Project Project { get; set; } = null!;
