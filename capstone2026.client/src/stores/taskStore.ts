@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import type { Task } from '../models/Task'
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+
 export const useTaskStore = defineStore('tasks', {
   state: () => ({
     tasks: [] as Task[],
@@ -24,7 +26,7 @@ export const useTaskStore = defineStore('tasks', {
         }
 
         const query = params.toString()
-        const url = `/api/projects/${projectId}/tasks${query ? `?${query}` : ''
+        const url = `${API_BASE_URL}/api/projects/${projectId}/tasks${query ? `?${query}` : ''
           }`
 
         const response = await fetch(url, {
@@ -68,7 +70,7 @@ export const useTaskStore = defineStore('tasks', {
       this.error = null
 
       try {
-        const response = await fetch(`/api/projects/${projectId}/tasks`, {
+        const response = await fetch(`${API_BASE_URL}/api/projects/${projectId}/tasks`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
@@ -126,7 +128,7 @@ export const useTaskStore = defineStore('tasks', {
       this.error = null
 
       try {
-        const response = await fetch(`/api/tasks/${taskId}`, {
+        const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json'
@@ -172,7 +174,7 @@ export const useTaskStore = defineStore('tasks', {
       this.error = null
 
       try {
-        const response = await fetch(`/api/tasks/${taskId}/board`, {
+        const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}/board`, {
           method: 'PATCH',
           credentials: 'include',
           headers: {
@@ -227,7 +229,7 @@ export const useTaskStore = defineStore('tasks', {
       this.error = null
 
       try {
-        const response = await fetch(`/api/tasks/${taskId}`, {
+        const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
           method: 'DELETE',
           credentials: 'include'
         })
@@ -262,7 +264,7 @@ export const useTaskStore = defineStore('tasks', {
       this.error = null
 
       try {
-        const response = await fetch(`/api/tasks/${taskId}`, {
+        const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
           credentials: 'include'
         })
 
@@ -306,7 +308,7 @@ export const useTaskStore = defineStore('tasks', {
 
       try {
         const response = await fetch(
-          `/api/tasks/${taskId}/comments`,
+          `${API_BASE_URL}/api/tasks/${taskId}/comments`,
           {
             method: 'POST',
             headers: {

@@ -174,6 +174,10 @@
   const router = useRouter()
   const taskStore = useTaskStore()
 
+  const API_BASE_URL = (
+    import.meta.env.VITE_API_URL ?? ''
+  ).replace(/\/$/, '')
+
   const isSprintDialogVisible = ref(false)
   const sprintError = ref('')
 
@@ -206,7 +210,7 @@
 
     try {
       const response = await axios.post(
-        `/api/projects/${projectId}/boards`,
+        `${API_BASE_URL}/api/projects/${projectId}/boards`,
         configuration,
         { withCredentials: true }
       )
@@ -241,7 +245,7 @@
   async function loadActiveSprint() {
     try {
       const response = await axios.get(
-        `/api/projects/${projectId}/boards`,
+        `${API_BASE_URL}/api/projects/${projectId}/boards`,
         { withCredentials: true }
       )
 
@@ -270,7 +274,7 @@
 
     try {
       await axios.patch(
-        `/api/tasks/${taskId}/board`,
+        `${API_BASE_URL}/api/tasks/${taskId}/board`,
         JSON.stringify(activeSprintBoardId.value),
         { withCredentials: true, headers: { 'Content-Type': 'application/json'} }
       )

@@ -84,6 +84,10 @@
   const router = useRouter()
   const taskStore = useTaskStore()
 
+  const API_BASE_URL = (
+    import.meta.env.VITE_API_URL ?? ''
+  ).replace(/\/$/, '')
+
   const isAddTaskVisible = ref(false)
 
   const projectId = computed(() => Number(route.params.projectId))
@@ -156,7 +160,7 @@
 
         try {
           const response = await axios.get(
-            `/api/projects/${selectedProjectId}/boards`,
+            `${API_BASE_URL}/api/projects/${selectedProjectId}/boards`,
             { withCredentials: true }
           )
 

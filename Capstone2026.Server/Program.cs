@@ -1,3 +1,6 @@
+using Azure.Identity;
+using Microsoft.Azure.PostgreSQL.Auth;
+using Npgsql;
 using Capstone2026.Server.Data;
 using Capstone2026.Server.Models;
 using Capstone2026.Server.Services;
@@ -6,9 +9,32 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+//builder.Services.AddDbContext<AppDbContext>(options =>
+//    options.UseNpgsql(
+//        builder.Configuration.GetConnectionString("DefaultConnection")));
+
+var connectionString = 
+    builder.Configuration.GetConnectionString("PostgresConnection")
+    ?? builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Neither PostgresConnection nor  DefaultConnection is configured.");
+
+var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+
+var useEntraAuthentication = builder.Configuration.GetValue<bool>("PostgreSql:UseEntraAuthentication");
+
+if (useEntraAuthentication)
+{
+    var credential = new DefaultAzureCredential();
+
+    dataSourceBuilder.UseEntraAuthentication(credential);
+}
+
+var dataSource = dataSourceBuilder.Build();
+
+builder.Services.AddSingleton(dataSource);
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(dataSource));
 
 // Add services to the container.
 builder.Services.AddIdentity<User, IdentityRole<int>>(options =>
@@ -29,8 +55,8 @@ builder.Services.AddIdentity<User, IdentityRole<int>>(options =>
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.HttpOnly = true;
-    options.Cookie.SameSite = SameSiteMode.Lax;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 
     options.Events.OnRedirectToLogin = context =>
     {
@@ -49,14 +75,30 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+var frontendUrl = builder.Configuration["FrontendUrl"];
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("VueClient", policy =>
     {
+        var origins = new List<string> 
+        { 
+            "http://localhost:3000",
+            "http://localhost:5173",
+            "http://localhost:4173",
+            "https://victorious-field-0c4c0c810.2.azurestaticapps.net"
+        };
+
+        if (!string.IsNullOrWhiteSpace(frontendUrl) && !origins.Contains(frontendUrl))
+        {
+            origins.Add(frontendUrl);
+        }
+
         policy
-            .WithOrigins("http://localhost:3000")
+            .WithOrigins(origins.ToArray())
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
 
@@ -66,8 +108,8 @@ var app = builder.Build();
 
 app.UseCors("VueClient");
 
-app.UseDefaultFiles();
-app.MapStaticAssets();
+//app.UseDefaultFiles();
+//app.MapStaticAssets();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -77,10 +119,11 @@ if (app.Environment.IsDevelopment())
 
 //app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
-app.MapFallbackToFile("/index.html");
+//app.MapFallbackToFile("/index.html");
 
 app.Run();
