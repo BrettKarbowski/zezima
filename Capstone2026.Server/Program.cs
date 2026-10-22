@@ -85,6 +85,7 @@ builder.Services.AddCors(options =>
         { 
             "http://localhost:3000",
             "http://localhost:5173",
+            "http://localhost:4173",
             "https://victorious-field-0c4c0c810.2.azurestaticapps.net"
         };
 
