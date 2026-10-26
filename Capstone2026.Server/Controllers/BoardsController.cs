@@ -147,5 +147,105 @@ namespace Capstone2026.Server.Controllers
                 isArchived = board.IsArchived
             });
         }
+
+        [HttpPost("{boardId:int}/end")]
+        public async Task<IActionResult> EndSprint(int projectId, int boardId)
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+                return Unauthorized();
+
+            var isProjectMember = await _context.ProjectMembers.AnyAsync(
+                member => member.ProjectId == projectId &&
+                          member.UserId == user.Id);
+
+            if (!isProjectMember)
+                return Forbid();
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            var sprint = await _context.Boards.FirstOrDefaultAsync(
+                board => board.BoardId == boardId &&
+                         board.ProjectId == projectId &&
+                         !board.IsArchived);
+
+            if (sprint == null)
+            {
+                return NotFound(new
+                {
+                    message = "The sprint was not found."
+                });
+            }
+
+            if (!string.Equals(
+                    sprint.Status, "active",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return Conflict(new
+                {
+                    message = "Only an active sprint can be ended."
+                });
+            }
+
+            var defaultBoard = await _context.Boards.FirstOrDefaultAsync(
+                board => board.ProjectId == projectId &&
+                         board.Status == "default" &&
+                         !board.IsArchived);
+
+            if (defaultBoard == null)
+            {
+                return Conflict(new
+                {
+                    message = "The project's default board could not be found."
+                });
+            }
+
+            var sprintTasks = await _context.Tasks
+                .Where(task => task.BoardId == boardId)
+                .ToListAsync();
+
+            var movedTaskCount = 0;
+            var now = DateTime.UtcNow;
+
+            foreach (var task in sprintTasks)
+            {
+                var status = "toDo";
+
+                if (task.TaskDetails is not null &&
+                    task.TaskDetails.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                    task.TaskDetails.RootElement.TryGetProperty("status", out var statusElement) &&
+                    statusElement.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    status = statusElement.GetString() ?? "toDo";
+                }
+
+                // Keep completed tasks on the finished sprint.
+                if (string.Equals(
+                        status, "done",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                task.BoardId = defaultBoard.BoardId;
+                task.LastUpdatedAt = now;
+                movedTaskCount++;
+            }
+
+            sprint.Status = "completed";
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return Ok(new
+            {
+                message = "Sprint ended successfully.",
+                sprintId = sprint.BoardId,
+                defaultBoardId = defaultBoard.BoardId,
+                movedTaskCount
+            });
+        }
     }
 }

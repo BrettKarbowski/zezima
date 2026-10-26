@@ -150,6 +150,7 @@ function submitSprint() {
 
 
 <style scoped>
+
   .sprint-dialog {
     background: #161c2c;
     color: #eef1f8;
@@ -188,6 +189,7 @@ function submitSprint() {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    width: 100%;
     min-width: 0;
   }
 
@@ -197,9 +199,20 @@ function submitSprint() {
       font-weight: 600;
     }
 
+    .form-field :deep(.v-field) {
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    .form-field :deep(.v-field__input) {
+      min-width: 0;
+      padding: 12px;
+      line-height: 1.5;
+    }
+
   .date-fields {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
 
@@ -222,6 +235,10 @@ function submitSprint() {
   }
 
   .start-btn {
+    min-height: 40px;
+    padding: 0 16px;
+    line-height: 1.5;
+    white-space: nowrap;
     background: linear-gradient(135deg, #8b7cf6, #6f5cf0);
     color: white;
   }
@@ -237,7 +254,6 @@ function submitSprint() {
 
     .date-fields {
       grid-template-columns: 1fr;
-      gap: 12px;
     }
 
     .dialog-actions {

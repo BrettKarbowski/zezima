@@ -69,15 +69,16 @@
     display: flex;
     flex-direction: column;
 
-    min-width: 340px;
-    width: 540px;
-    height: 650px;
-    flex-shrink: 0;
+    min-width: 0;
+    width: 100%;
+    height: min(650px, calc(100dvh - 220px));
+    min-height: 400px;
+    flex-shrink: 1;
     overflow: hidden;
     box-sizing: border-box;
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 768px) {
       .column {
           width: 280px;
           min-width: 280px;
@@ -85,6 +86,7 @@
           height: 70dvh;
           min-height: 400px;
           max-height: 700px;
+          flex-shrink: 0;
       }
   }
 
@@ -113,8 +115,8 @@
     }
 
   .dot {
-    width: 9px;
-    height: 9px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
     display: inline;
   }
@@ -137,11 +139,11 @@
 
   .task-count {
     background: #232b45;
-    color: #9aa4c2;
-    font-size: 12px;
+    color: white;
+    font-size: 20px;
     font-weight: 600;
-    padding: 2px 9px;
-    border-radius: 20px;
+    padding: 2px 12px;
+    border-radius: 50%;
   }
 
   .task-list {

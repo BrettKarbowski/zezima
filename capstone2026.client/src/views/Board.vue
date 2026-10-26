@@ -4,6 +4,16 @@
       <h1><span>Board</span></h1>
 
       <div class="header-actions">
+        <button
+          v-if="boardId !== null && selectedBoardStatus === 'active'"
+          type="button"
+          class="end-sprint-btn"
+          :disabled="isEndingSprint"
+          @click="isEndSprintDialogVisible = true"
+        >
+          End Sprint
+        </button>
+
         <ProjectViewNav />
       </div>
     </div>
@@ -65,6 +75,15 @@
                  @save="addNewTask" />
   </div>
 
+  <EndSprintDialog
+    v-model="isEndSprintDialogVisible"
+    :completed-task-count="completedTaskCount"
+    :unfinished-task-count="unfinishedTaskCount"
+    :loading="isEndingSprint"
+    :error="sprintEndError"
+    @confirm="endSprint"
+  />
+
   <div class="toast" id="toast"></div>
 </template>
 
@@ -79,6 +98,8 @@
   import { useTaskStore } from '@/stores/taskStore'
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
   import type { Task } from '@/models/Task'
+  import type { ProjectBoard } from '@/models/ProjectBoard'
+  import EndSprintDialog from '@/components/sprints/EndSprintDialog.vue'
 
   const route = useRoute()
   const router = useRouter()
@@ -89,8 +110,30 @@
   ).replace(/\/$/, '')
 
   const isAddTaskVisible = ref(false)
+  const isEndSprintDialogVisible = ref(false)
+  const isEndingSprint = ref(false)
+  const sprintEndError = ref('')
+
+  const selectedBoardStatus = computed(() =>
+    projectBoards.value
+      .find(board => board.boardId === boardId.value)
+      ?.status?.toLowerCase() ?? null
+  )
+
+  const completedTaskCount = computed(() =>
+    taskStore.tasks.filter(
+      task => task.taskDetails?.status === 'done'
+    ).length
+  )
+
+  const unfinishedTaskCount = computed(() =>
+    taskStore.tasks.filter(
+      task => task.taskDetails?.status !== 'done'
+    ).length
+  )
 
   const projectId = computed(() => Number(route.params.projectId))
+  const projectBoards = ref<ProjectBoard[]>([])
 
   // Read the selected sprint from the URL
   const boardId = computed<number | null>(() => {
@@ -164,15 +207,12 @@
             { withCredentials: true }
           )
 
-          const boards = response.data as {
-            boardId: number
-            status: string | null
-          }[]
+          projectBoards.value = response.data
 
           // Prefer active sprint, otherwise use default board
-          const selectedBoard = boards.find(
+          const selectedBoard = projectBoards.value.find(
             board => board.status?.toLowerCase() === 'active'
-          ) ?? boards.find(
+          ) ?? projectBoards.value.find(
             board => board.status?.toLowerCase() === 'default'
           )
 
@@ -277,6 +317,69 @@
     }
   }
 
+
+  async function endSprint() {
+    if (
+      boardId.value === null ||
+      selectedBoardStatus.value !== 'active' ||
+      isEndingSprint.value
+    ) {
+      console.warn('Cannot end sprint:', {
+        boardId: boardId.value,
+        status: selectedBoardStatus.value
+      })
+      return
+    }
+
+    isEndingSprint.value = true
+    sprintEndError.value = ''
+
+    // Capture the current sprint ID before navigating.
+    const sprintId = boardId.value
+
+    try {
+      const response = await axios.post(
+        `${API_BASE_URL}/api/projects/${projectId.value}/boards/${sprintId}/end`,
+        {},
+        { withCredentials: true }
+      )
+
+      const defaultBoardId = Number(response.data?.defaultBoardId)
+
+      if (!Number.isInteger(defaultBoardId) || defaultBoardId <= 0) {
+        throw new Error('The server did not return a valid default board ID.')
+      }
+
+      // Update the local board list after the successful API response.
+      projectBoards.value = projectBoards.value.map(board =>
+        board.boardId === sprintId
+          ? { ...board, status: 'completed' }
+          : board
+      )
+
+      // Close the dialog and navigate to the default board.
+      isEndSprintDialogVisible.value = false
+
+      await router.replace({
+        name: route.name ?? 'Board',
+        params: route.params,
+        query: {
+          ...route.query,
+          boardId: String(defaultBoardId)
+        }
+      })
+    } catch (error: unknown) {
+      console.error('Failed to end sprint:', error)
+
+      sprintEndError.value = axios.isAxiosError(error)
+        ? error.response?.data?.message ?? 'Unable to end the sprint.'
+        : error instanceof Error
+          ? error.message
+          : 'Unable to end the sprint.'
+    } finally {
+      isEndingSprint.value = false
+    }
+  }
   
 </script>
 
@@ -339,16 +442,41 @@
       box-shadow: 0 6px 18px rgba(139, 124, 246, 0.5);
     }
 
+  .end-sprint-btn {
+    background: linear-gradient(135deg, #c94b5b, #a92f45);
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(201, 75, 91, 0.4);
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+  }
+
+    .end-sprint-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+  @media (hover: hover) {
+    .end-sprint-btn:not(:disabled):hover {
+      box-shadow: 0 6px 18px rgba(201, 75, 91, 0.5);
+    }
+  }
+
   .board {
-    display: flex;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
-    padding: 24px 32px;
+    padding: 24px 12px;
     width: 100%;
     margin: 0;
     box-sizing: border-box;
-    overflow-x: auto;
-    align-items: flex-start;
+    align-items: stretch;
+    min-width: 0;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
   }
@@ -428,13 +556,24 @@
     }
 
     .board {
-      padding: 20px 16px;
-      gap: 12px;
+        display: flex;
+        flex-direction: row;
+        padding: 20px 16px;
+        gap: 12px;
+        overflow-x: auto;
+        align-items: flex-start;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
     }
 
     .board-notice {
       margin: 20px 16px;
       padding: 24px;
+    }
+
+    .end-sprint-btn {
+      padding: 9px 14px;
+      font-size: 13px;
     }
   }
 
@@ -457,6 +596,12 @@
     .add-task-btn {
       padding: 8px 10px;
       font-size: 12px;
+    }
+
+    .end-sprint-btn {
+      padding: 8px 10px;
+      font-size: 12px;
+      border-radius: 7px;
     }
   }
 </style>
