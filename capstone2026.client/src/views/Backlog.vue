@@ -113,6 +113,15 @@
             @click="addTaskToSprint(task.taskId)">
             + Add to sprint
           </button>
+
+          <button
+            v-else-if="activeSprintBoardId !== null && task.boardId === activeSprintBoardId"
+            class="remove-from-sprint-btn"
+            type="button"
+            :disabled="isMovingTask"
+            @click="removeTaskFromSprint(task.taskId)">
+            Remove from sprint
+          </button>
         </div>
       </div>
 
@@ -284,6 +293,39 @@
     }
   }
 
+
+
+  async function removeTaskFromSprint(taskId: number) {
+    if (activeSprintBoardId.value === null || isMovingTask.value) {
+      return
+    }
+
+    isMovingTask.value = true
+
+    try {
+      await axios.patch(
+        `${API_BASE_URL}/api/tasks/${taskId}/board`,
+        JSON.stringify(null),
+        {
+          withCredentials: true,
+          headers: { 'Content-Type': 'application/json' }
+        }
+      )
+
+      // Keep the task visible in the backlog and update its board assignment
+      const task = taskStore.tasks.find(
+        task => task.taskId === taskId
+      )
+
+      if (task) {
+        task.boardId = null
+      }
+    } catch (error) {
+      console.error('Failed to remove task from sprint:', error)
+    } finally {
+      isMovingTask.value = false
+    }
+  }
 
   async function addNewTask(task: {
     title: string
@@ -556,6 +598,27 @@
     opacity: 0.5;
     cursor: not-allowed;
   }
+
+  .remove-from-sprint-btn {
+    background: #303951;
+    color: #dce2f4;
+    border: 1px solid #46516e;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+    .remove-from-sprint-btn:hover {
+      background: #3b4662;
+    }
+
+    .remove-from-sprint-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
 
 .status-dot {
   width: 6px;
