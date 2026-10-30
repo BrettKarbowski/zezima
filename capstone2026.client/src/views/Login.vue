@@ -67,6 +67,6 @@
       return
     }
 
-    await router.push('/')
+    await router.push('/projects')
   }
 </script>
