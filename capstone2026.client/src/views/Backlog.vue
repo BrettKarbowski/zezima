@@ -181,6 +181,7 @@
   const isSprintDialogVisible = ref(false)
   const sprintError = ref('')
 
+  const defaultBoardId = ref<number | null>(null)
   const activeSprintBoardId = ref<number | null>(null)
   const isMovingTask = ref(false)
 
@@ -257,10 +258,14 @@
         board => board.status?.toLowerCase() === 'active'
       )
 
+      const defaultBoard = boards.find(
+        board => board.status?.toLowerCase() === 'default'
+      )
+
       activeSprintBoardId.value = activeSprint?.boardId ?? null
+      defaultBoardId.value = defaultBoard?.boardId ?? null
     } catch (error) {
       console.error('Failed to load active sprint:', error)
-      activeSprintBoardId.value = null
     }
   }
 
@@ -293,10 +298,8 @@
     }
   }
 
-
-
   async function removeTaskFromSprint(taskId: number) {
-    if (activeSprintBoardId.value === null || isMovingTask.value) {
+    if (defaultBoardId.value === null || activeSprintBoardId.value === null || isMovingTask.value) {
       return
     }
 
@@ -305,7 +308,7 @@
     try {
       await axios.patch(
         `${API_BASE_URL}/api/tasks/${taskId}/board`,
-        JSON.stringify(null),
+        JSON.stringify(defaultBoardId.value),
         {
           withCredentials: true,
           headers: { 'Content-Type': 'application/json' }
@@ -318,7 +321,7 @@
       )
 
       if (task) {
-        task.boardId = null
+        task.boardId = defaultBoardId.value
       }
     } catch (error) {
       console.error('Failed to remove task from sprint:', error)
