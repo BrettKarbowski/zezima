@@ -185,13 +185,20 @@ namespace Capstone2026.Server.Controllers
 
             await _context.SaveChangesAsync();
 
-            return Ok(project);
+            return Ok(new
+            {
+                projectId = project.ProjectId,
+                name = project.Name,
+                description = project.Description,
+                createdAt = project.CreatedAt,
+                isArchived = project.IsArchived
+            });
         }
 
         [HttpDelete("{projectId}/archive")]
         public async Task<IActionResult> ArchiveProject(int projectId)
         {
-            return null;
+            return StatusCode(501, "Project archiving has not been implemented yet.");
         }
     }
 }

@@ -80,7 +80,16 @@ export const useProjectStore = defineStore('project', () => {
     });
 
     if (!response.ok) {
-      throw new Error('Failed to update project.');
+      const errorText = await response.text();
+
+      console.error('Update project failed:', {
+        status: response.status,
+        response: errorText
+      });
+
+      throw new Error(
+        `Failed to update project: ${response.status} - ${errorText}`
+      );
     }
 
     const updatedProject = await response.json();

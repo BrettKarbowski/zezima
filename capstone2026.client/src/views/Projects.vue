@@ -27,8 +27,7 @@
 				<thead>
 					<tr>
 						<th scope="col">Project</th>
-						<!--<th scope="col">Description</th>
-					<th scope="col">Created</th>-->
+
 						<th scope="col"><span class="sr-only">Open project</span></th>
 					</tr>
 				</thead>
@@ -41,13 +40,94 @@
 					</tr>
 					<tr v-for="project in projectStore.projects" :key="project.projectId" class="project-row" @click="openProject(project.projectId)">
 						<td class="project-name">{{ project.name }}</td>
-						<!--<td class="description-cell">{{ project.description || '-' }}</td>
-					<td>{{ project.createdAt ? formatDate(project.createdAt) : '-' }}</td>-->
-						<td><button class="open-button" type="button" @click.stop="openProject(project.projectId)">Open <span aria-hidden="true">→</span></button></td>
+
+						<td class="project-actions">
+							<button
+											class="edit-button"
+											type="button"
+											@click.stop="openEditDialog(project)"
+											>
+								Edit
+							</button>
+
+							<button
+											class="open-button"
+											type="button"
+											@click.stop="openProject(project.projectId)"
+											>
+
+								Open <span aria-hidden="true">→</span>
+
+							</button>
+						</td>
 					</tr>
 				</tbody>
 			</table>
 		</div>
+
+		<div
+				 v-if="showEditDialog"
+				 class="dialog-overlay"
+				 @click.self="showEditDialog = false"
+				 >
+			<div
+					 class="edit-dialog"
+					 role="dialog"
+					 aria-modal="true"
+					 aria-labelledby="edit-dialog-title"
+					 >
+				<h2 id="edit-dialog-title">Edit Project</h2>
+				<p class="subtitle">Update your project's information</p>
+
+				<form @submit.prevent="saveProjectChanges">
+					<div class="form-group">
+						<label for="edit-project-name">
+							Project Name
+						</label>
+
+						<input
+									 id="edit-project-name"
+									 v-model="editName"
+									 type="text"
+									 maxlength="100"
+									 required
+						/>
+					</div>
+
+					<div class="form-group">
+						<label for="edit-project-description">
+							Description
+						</label>
+
+						<textarea
+											id="edit-project-description"
+											v-model="editDescription"
+											rows="4"
+											></textarea>
+					</div>
+
+					<div class="dialog-actions">
+						<button
+										type="button"
+										class="cancel-button"
+										@click="showEditDialog = false"
+										:disabled="updating"
+										>
+							Cancel
+						</button>
+
+						<button
+										type="submit"
+										class="save-button"
+										:disabled="updating || !editName.trim()"
+										>
+							{{ updating ? 'Saving...' : 'Save Changes'}}
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
+
 	</section>
 </template>
 
@@ -55,6 +135,7 @@
 	import { onMounted, ref } from 'vue'
 	import { useRouter } from 'vue-router'
 	import { useProjectStore } from '@/stores/projectStore'
+	import type { Project } from '@/models/Project'
 
 	const router = useRouter()
 	const projectStore = useProjectStore()
@@ -62,6 +143,12 @@
 	const description = ref('')
 	const creating = ref(false)
 	const error = ref('')
+
+	const showEditDialog = ref(false)
+	const selectedProject = ref<Project | null>(null)
+	const editName = ref('')
+	const editDescription = ref('')
+	const updating = ref(false)
 
 	async function createProject() {
 		if (!name.value.trim() || creating.value) return
@@ -88,6 +175,43 @@
 
 	function formatDate(date: string) {
 		return new Date(date).toLocaleDateString()
+	}
+
+	function openEditDialog(project: Project) {
+		selectedProject.value = project
+		editName.value = project.name
+		editDescription.value = project.description ?? ''
+		error.value = ''
+		showEditDialog.value = true
+	}
+
+	async function saveProjectChanges() {
+		if (!selectedProject.value || updating.value){
+			return
+		}
+
+		if (!editName.value.trim()){
+			error.value = 'Project name cannot be empty.'
+			return
+		}
+
+		updating.value = true
+		error.value = ''
+
+		try {
+			await projectStore.updateProject(
+				selectedProject.value.projectId,
+				editName.value.trim(),
+				editDescription.value.trim()
+			)
+
+			showEditDialog.value = false
+			selectedProject.value = null
+		} catch (cause){
+			error.value = cause instanceof Error ? cause.message : 'Failed to update project.'
+		} finally {
+			updating.value = false
+		}
 	}
 
 	onMounted(async () => {
@@ -276,10 +400,189 @@
 		cursor: not-allowed;
 	}
 
+	/* Project actions */
+	.project-actions {
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+		gap: 10px;
+		white-space: nowrap;
+	}
+  .edit-button {
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #9aa4c2;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 140ms ease;
+  }
+
+    .edit-button:hover {
+      color: #51cfb2;
+    }
+
+  /* Dialog overlay */
+  .dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: rgba(5, 9, 19, 0.78);
+    backdrop-filter: blur(4px);
+  }
+
+  /* Dialog */
+  .edit-dialog {
+    width: 100%;
+    max-width: 460px;
+    padding: 28px;
+    border: 1px solid #3b4563;
+    border-radius: 12px;
+    background: #1a2136;
+    color: #eef1f8;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+    animation: dialog-appear 160ms ease-out;
+  }
+
+    .edit-dialog h2 {
+      margin: 0;
+      color: #eef1f8;
+      font-size: 21px;
+      font-weight: 650;
+    }
+
+    .edit-dialog .subtitle {
+      margin: 8px 0 24px;
+      color: #9aa4c2;
+      font-size: 13px;
+    }
+
+  /* Form */
+  .edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .form-group {
+    display: grid;
+    gap: 7px;
+  }
+
+    .form-group input,
+    .form-group textarea {
+      box-sizing: border-box;
+      width: 100%;
+      border: 1px solid #3b4563;
+      border-radius: 6px;
+      padding: 11px 12px;
+      background: #161c2c;
+      color: #eef1f8;
+      font: inherit;
+      font-size: 14px;
+      transition: border-color 140ms ease;
+    }
+
+      .form-group input:focus,
+      .form-group textarea:focus {
+        outline: none;
+        border-color: #51cfb2;
+      }
+
+    .form-group textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+      .form-group input::placeholder,
+      .form-group textarea::placeholder {
+        color: #818ba8;
+      }
+
+  /* Dialog buttons */
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .cancel-button,
+  .save-button {
+    padding: 10px 15px;
+    border-radius: 7px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease;
+  }
+
+  .cancel-button {
+    border: 1px solid #3b4563;
+    background: #202941;
+    color: #c5cbe0;
+  }
+
+    .cancel-button:hover:not(:disabled) {
+      background: #2a3652;
+    }
+
+  .save-button {
+    border: 1px solid #51cfb2;
+    background: #51cfb2;
+    color: #101a26;
+  }
+
+    .save-button:hover:not(:disabled) {
+      background: #6ce0c5;
+      border-color: #6ce0c5;
+    }
+
+    .save-button:disabled,
+    .cancel-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+  /* Animation */
+  @keyframes dialog-appear {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
 	@media (max-width: 700px) {
 		.projects-page { padding: 28px 16px 44px; }
 		.page-heading { align-items: flex-start; }
 		.create-form { grid-template-columns: 1fr; }
 		.create-form .primary-button { justify-self: start; }
 	}
+
+  @media (max-width: 500px) {
+    .edit-dialog {
+      padding: 22px;
+    }
+
+    .dialog-actions {
+      flex-direction: column-reverse;
+    }
+
+    .cancel-button,
+    .save-button {
+      width: 100%;
+    }
+  }
 </style>
