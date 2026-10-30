@@ -69,6 +69,33 @@ export const useProjectStore = defineStore('project', () => {
     return project;
   }
 
+  async function updateProject(projectId: number, name: string, description: string) {
+    const response = await fetch(`${API_BASE_URL}/api/projects/${projectId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify({ name, description })
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to update project.');
+    }
+
+    const updatedProject = await response.json();
+
+    const index = projects.value.findIndex(project => project.projectId === projectId);
+
+    if (index !== -1) {
+      projects.value[index] = updatedProject;
+    }
+
+    if (currentProject.value?.projectId === projectId) {
+      currentProject.value = updatedProject
+    }
+  }
+
   return {
     projects,
     currentProject,
@@ -76,6 +103,7 @@ export const useProjectStore = defineStore('project', () => {
     error,
     fetchOneProject,
     fetchUsersProjects,
-    createProject
+    createProject,
+    updateProject
   };
 });

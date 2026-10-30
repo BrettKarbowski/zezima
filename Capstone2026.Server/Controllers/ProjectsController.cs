@@ -155,7 +155,37 @@ namespace Capstone2026.Server.Controllers
         [HttpPut("{projectId}")]
         public async Task<IActionResult> UpdateProject(int projectId, Project updatedProject)
         {
-            return null;
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            var projectMember = await _context.ProjectMembers
+                .FirstOrDefaultAsync(pm => 
+                pm.ProjectId == projectId && 
+                pm.UserId == user.Id);
+
+            if (projectMember == null)
+            {
+                return Forbid();
+            }
+
+            var project = await _context.Projects
+                .FirstOrDefaultAsync(p => p.ProjectId == projectId);
+
+            if (project == null)
+            {
+                return NotFound();
+            }
+
+            project.Name = updatedProject.Name;
+            project.Description = updatedProject.Description;
+
+            await _context.SaveChangesAsync();
+
+            return Ok(project);
         }
 
         [HttpDelete("{projectId}/archive")]
