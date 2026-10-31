@@ -51,6 +51,7 @@ namespace Capstone2026.Server.Controllers
             {
                 ProjectId = project.ProjectId,
                 Name = $"{project.Name} Board",
+                SprintGoal = "The default board for the project.",
                 Status = "default",
                 IsArchived = false
             };
