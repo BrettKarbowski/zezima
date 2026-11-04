@@ -6,6 +6,10 @@
 				<h1>Projects</h1>
 				<p class="subtitle">Choose a project to open its board and backlog.</p>
 			</div>
+
+			<router-link to="/projects/archived" class="archived-projects-link">
+				Archived Projects
+			</router-link>
 		</div>
 
 		<p v-if="error" class="error-message" role="alert">{{ error }}</p>
@@ -27,7 +31,6 @@
 				<thead>
 					<tr>
 						<th scope="col">Project</th>
-
 						<th scope="col"><span class="sr-only">Open project</span></th>
 					</tr>
 				</thead>
@@ -48,6 +51,14 @@
 											@click.stop="openEditDialog(project)"
 											>
 								Edit
+							</button>
+
+							<button
+											class="archive-button"
+											type="button"
+											@click.stop="archiveProject(project)"
+											>
+								Archive
 							</button>
 
 							<button
@@ -136,6 +147,7 @@
 	import { useRouter } from 'vue-router'
 	import { useProjectStore } from '@/stores/projectStore'
 	import type { Project } from '@/models/Project'
+	import '@/assets/projects.css'
 
 	const router = useRouter()
 	const projectStore = useProjectStore()
@@ -150,6 +162,7 @@
 	const editDescription = ref('')
 	const updating = ref(false)
 
+	// Create a new project with the provided name and description
 	async function createProject() {
 		if (!name.value.trim() || creating.value) return
 
@@ -166,6 +179,7 @@
 		}
 	}
 
+	// Navigate to the board view for a specific project
 	function openProject(projectId: number) {
 		router.push({
 			name: 'Board',
@@ -173,10 +187,12 @@
 		})
 	}
 
+	// Format a date string into a more readable format
 	function formatDate(date: string) {
 		return new Date(date).toLocaleDateString()
 	}
 
+	// Open the edit dialog for a specific project
 	function openEditDialog(project: Project) {
 		selectedProject.value = project
 		editName.value = project.name
@@ -185,6 +201,7 @@
 		showEditDialog.value = true
 	}
 
+	// Save changes to the selected project
 	async function saveProjectChanges() {
 		if (!selectedProject.value || updating.value){
 			return
@@ -214,6 +231,23 @@
 		}
 	}
 
+	// Archive a project with confirmation
+	async function archiveProject(project: Project) {
+		const confirmed = window.confirm(`Are you sure you want to archive "${project.name}"?`)
+
+		if (!confirmed){
+			return
+		}
+
+		error.value = ''
+		try {
+			await projectStore.archiveProject(project.projectId)
+		} catch (cause){
+			error.value = cause instanceof Error ? cause.message : 'Failed to archive project.'
+		}
+	}
+
+	// Fetch the user's projects when the component is mounted
 	onMounted(async () => {
 		error.value = ''
 		try {
@@ -225,31 +259,7 @@
 </script>
 
 <style scoped>
-	.projects-page {
-		max-width: 1180px;
-		min-height: calc(100vh - 130px);
-		margin: 0 auto;
-		padding: 42px 32px 64px;
-		color: #eef1f8;
-	}
-
-	.page-heading {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-end;
-		gap: 24px;
-		margin-bottom: 28px;
-	}
-
-	.eyebrow {
-		margin: 0 0 8px;
-		color: #51cfb2;
-		font-size: 11px;
-		font-weight: 700;
-	}
-
 	h1 { margin: 0; font-size: 30px; }
-	.subtitle { margin: 8px 0 0; color: #9aa4c2; }
 
 	.open-button {
 		border: 0;
@@ -284,12 +294,7 @@
 	.optional {
 		color: #818ba8;
 	}
-	.error-message {
-		color: #ff8787;
-	}
-	.table-wrap {
-		overflow-x: auto;
-	}
+
   table {
     width: 100%;
     border-collapse: separate;
@@ -314,19 +319,9 @@
   }
   .project-row {
     cursor: pointer;
-    transition: background-color 140ms ease;
   }
-	.project-row:hover {
-		background: rgba(81, 207, 178, 0.07);
-	}
 
-	.project-row td:last-child {
-		border-left: none;
-		border-radius: 0 8px 8px 0;
-	}
 	.project-name {
-		color: #eef1f8;
-		font-weight: 600;
 		border-right: none;
 		border-radius: 8px 0 0 8px;
 	}
@@ -341,26 +336,12 @@
 	.open-button span {
 		margin-left: 5px;
 	}
-	.table-message {
-		padding: 32px 14px;
-		color: #9aa4c2;
-		text-align: center;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip: rect(0, 0, 0, 0);
-		white-space: nowrap;
-	}
 
 	.quick-add-project {
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		width: min(100%, 380px);
+		width: 100%;
 	}
 	.quick-add-project input {
 		flex: 1;
@@ -380,18 +361,19 @@
 		outline: none;
 		border-color: #51cfb2;
 	}
-	.quick-add-project button {
-		flex-shrink: 0;
-		padding: 10px 12px;
-		border: 1px solid #3b4563;
-		border-radius: 8px;
-		background: #202941;
-		color: #51cfb2;
-		font: inherit;
-		font-size: 13px;
-		font-weight: 600;
-		cursor: pointer;
-	}
+  
+  .quick-add-project button {
+    flex-shrink: 0;
+    padding: 10px 12px;
+    border: 1px solid #3b4563;
+    border-radius: 8px;
+    background: #202941;
+    color: #51cfb2;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
 	.quick-add-project button:hover:not(:disabled) {
 		background: #2a3652;
 	}
@@ -401,14 +383,8 @@
 	}
 
 	/* Project actions */
-	.project-actions {
-		display: flex;
-		justify-content: flex-end;
-		align-items: center;
-		gap: 10px;
-		white-space: nowrap;
-	}
-  .edit-button {
+  .edit-button,
+  .archive-button {
     padding: 6px 8px;
     border: 0;
     border-radius: 5px;
@@ -420,7 +396,8 @@
     transition: color 140ms ease;
   }
 
-    .edit-button:hover {
+    .edit-button:hover,
+    .archive-button:hover {
       color: #51cfb2;
     }
 
@@ -565,8 +542,6 @@
   }
 
 	@media (max-width: 700px) {
-		.projects-page { padding: 28px 16px 44px; }
-		.page-heading { align-items: flex-start; }
 		.create-form { grid-template-columns: 1fr; }
 		.create-form .primary-button { justify-self: start; }
 	}

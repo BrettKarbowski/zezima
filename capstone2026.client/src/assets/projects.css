@@ -1,0 +1,136 @@
+
+/* Shared layout for project-related views */
+
+.projects-page {
+  max-width: 1180px;
+  min-height: calc(100vh - 130px);
+  margin: 0 auto;
+  padding: 42px 32px 64px;
+  color: #eef1f8;
+}
+
+.page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #51cfb2;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.project-page-title {
+  margin: 0;
+  font-size: 30px;
+}
+
+.subtitle {
+  margin: 8px 0 0;
+  color: #9aa4c2;
+}
+
+.error-message {
+  color: #ff8787;
+}
+
+/* Shared table */
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+  .table-wrap table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 8px;
+    text-align: left;
+  }
+
+  .table-wrap th {
+    padding: 12px 14px;
+    border-bottom: 1px solid #3b4563;
+    color: #9aa4c2;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .table-wrap td {
+    padding: 16px 14px;
+    border: 1px solid #2e3856;
+    background: #1a2136;
+    color: #c5cbe0;
+    font-size: 14px;
+  }
+
+.project-row {
+  transition: background-color 140ms ease;
+}
+
+.project-row--clickable {
+  cursor: pointer;
+}
+
+.project-row:hover {
+  background: rgba(81, 207, 178, 0.07);
+}
+
+.project-row td:first-child {
+  border-right: none;
+  border-radius: 8px 0 0 8px;
+}
+
+.project-row td:last-child {
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+}
+
+.project-name {
+  color: #eef1f8;
+  font-weight: 600;
+}
+
+.project-description {
+  margin: 6px 0 0;
+  color: #9aa4c2;
+  font-size: 13px;
+}
+
+.project-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.table-message {
+  padding: 32px 14px;
+  color: #9aa4c2;
+  text-align: center;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* Responsive layout */
+
+@media (max-width: 700px) {
+  .projects-page {
+    padding: 28px 16px 44px;
+  }
+
+  .page-heading {
+    align-items: flex-start;
+  }
+}
