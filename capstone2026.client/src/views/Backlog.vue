@@ -1,20 +1,6 @@
 <template>
-  <header class="app-header">
-    <div class="header-content">
-      <h1><span>Backlog</span></h1>
-
-      <div class="header-actions">
-        <button v-if="activeSprintBoardId === null"
-                type="button"
-                class="start-sprint-btn"
-                @click="isSprintDialogVisible = true">
-          <span class="sprint-icon">▶</span>
-          Start Sprint
-        </button>
-        <ProjectViewNav />
-      </div>
-    </div>
-  </header>
+  <ProjectViewNav :boards="projectBoards"
+                  @start-sprint="isSprintDialogVisible = true" />
 
   <main class="backlog">
 
@@ -110,6 +96,7 @@
             v-if="activeSprintBoardId !== null && task.boardId !== activeSprintBoardId"
             class="add-to-sprint-btn"
             type="button"
+            :disabled="isMovingTask"
             @click="addTaskToSprint(task.taskId)">
             + Add to sprint
           </button>
@@ -160,15 +147,15 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, onMounted } from 'vue'
+  import { ref, computed, onMounted, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
   import { useTaskStore } from '@/stores/taskStore'
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
   import axios from 'axios'
   import SprintStartDialog from '@/components/sprints/SprintStartDialog.vue'
-  import type { Task } from '@/models/Task'
   import type { SprintConfiguration } from '@/models/SprintConfiguration'
+  import type { ProjectBoard } from '@/models/ProjectBoard'
 
   const route = useRoute()
   const router = useRouter()
@@ -181,13 +168,25 @@
   const isSprintDialogVisible = ref(false)
   const sprintError = ref('')
 
-  const activeSprintBoardId = ref<number | null>(null)
   const isMovingTask = ref(false)
 
   const projectId = Number(route.params.projectId)
+  const projectBoards = ref<ProjectBoard[]>([])
 
+  const activeSprintBoardId = computed(() =>
+    projectBoards.value.find(
+      board => board.status?.toLowerCase() === 'active'
+    )?.boardId ?? null
+  )
+
+  const defaultBoardId = computed(() =>
+    projectBoards.value.find(
+      board => board.status?.toLowerCase() === 'default'
+    )?.boardId ?? null
+  )
+
+  // Pagination section
   const page = ref(1)
-
   const itemsPerPage = 10
 
   const pageCount = computed(() =>
@@ -241,26 +240,16 @@
     }
   }
 
-  async function loadActiveSprint() {
+  async function loadProjectBoards() {
     try {
       const response = await axios.get(
         `${API_BASE_URL}/api/projects/${projectId}/boards`,
         { withCredentials: true }
       )
 
-      const boards = response.data as {
-        boardId: number
-        status: string | null
-      }[]
-
-      const activeSprint = boards.find(
-        board => board.status?.toLowerCase() === 'active'
-      )
-
-      activeSprintBoardId.value = activeSprint?.boardId ?? null
+      projectBoards.value = response.data as ProjectBoard[]
     } catch (error) {
-      console.error('Failed to load active sprint:', error)
-      activeSprintBoardId.value = null
+      console.error('Failed to load project boards:', error)
     }
   }
 
@@ -293,10 +282,8 @@
     }
   }
 
-
-
   async function removeTaskFromSprint(taskId: number) {
-    if (activeSprintBoardId.value === null || isMovingTask.value) {
+    if (defaultBoardId.value === null || activeSprintBoardId.value === null || isMovingTask.value) {
       return
     }
 
@@ -305,7 +292,7 @@
     try {
       await axios.patch(
         `${API_BASE_URL}/api/tasks/${taskId}/board`,
-        JSON.stringify(null),
+        JSON.stringify(defaultBoardId.value),
         {
           withCredentials: true,
           headers: { 'Content-Type': 'application/json' }
@@ -318,7 +305,7 @@
       )
 
       if (task) {
-        task.boardId = null
+        task.boardId = defaultBoardId.value
       }
     } catch (error) {
       console.error('Failed to remove task from sprint:', error)
@@ -386,11 +373,21 @@
   function openTask(taskId: number) {
     router.push(`/tasks/${taskId}`)
   }
+
+  // Reset pagination when tasks change
+  watch(
+    () => taskStore.tasks.length,
+    () => {
+      if (page.value > pageCount.value) {
+        page.value = Math.max(1, pageCount.value)
+      }
+    }
+  )
   
   onMounted(async () => {
     await Promise.all([
       taskStore.fetchTasks(projectId),
-      loadActiveSprint()
+      loadProjectBoards()
     ])
 
     console.log('First task:', taskStore.tasks[0])
@@ -399,205 +396,141 @@
 </script>
 
 <style lang="css" scoped>
-  .app-header {
-    background: #161c2c;
-    border-bottom: 1px solid #2e3856;
-    position: relative;
-    z-index: 10;
-  }
-
-  .header-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
+  .backlog {
     width: 100%;
     max-width: 1600px;
     margin: 0 auto;
-    padding: 18px 32px;
-    box-sizing: border-box;
+    padding: 28px 32px;
   }
 
-    .header-content h1 {
-      margin: 0;
-      font-size: 22px;
-      font-weight: 600;
-      flex-shrink: 0;
-    }
+  .backlog-header {
+    margin-bottom: 18px;
+  }
 
-      .header-content h1 span {
-        color: #8b7cf6;
-        font-weight: bold;
-      }
+  .backlog-header p {
+    color: #9aa4c2;
+    font-size: 12.5px;
+    margin: 4px 0 0;
+  }
 
-  .header-actions {
+  .task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .backlog-item {
+    cursor: pointer;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 12px;
+    justify-content: space-between;
+    gap: 20px;
+
+    background: #1a2136;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+
+    padding: 16px 18px;
+
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+    .backlog-item:hover {
+      background: #1e2640;
+      border-color: #51487e;
+    }
+
+  .task-main {
+    display: flex;
+    align-items: flex-start;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .task-id {
+    width: 65px;
+    flex-shrink: 0;
+
+    color: #697493;
+    font-size: 12px;
+    padding-top: 2px;
+  }
+
+  .task-content {
     min-width: 0;
   }
 
-  .add-task-btn {
-    background: linear-gradient(135deg, #8b7cf6, #6f5cf0);
+  .task-title {
+    color: #eef1f8;
+    font-size: 14.5px;
+    font-weight: 600;
+    margin-bottom: 5px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .task-description {
+    color: #9aa4c2;
+    font-size: 12.5px;
+    margin-bottom: 9px;
+
+    max-width: 800px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .task-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .task-status,
+  .task-priority {
+    display: inline-flex;
+    align-items: center;
+
+    background: #232b45;
+    border-radius: 5px;
+
+    padding: 4px 8px;
+
+    color: #9aa4c2;
+    font-size: 11.5px;
+  }
+
+  .task-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .add-to-sprint-btn {
+    background: #8b7cf6;
     color: #fff;
     border: none;
-    padding: 10px 20px;
-    border-radius: 8px;
-    font-size: 14px;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(139, 124, 246, 0.5);
-    transition: box-shadow 0.25s ease;
   }
 
-.add-task-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(139, 124, 246, 0.5);
-}
+    .add-to-sprint-btn:hover {
+      background: #7565ed;
+    }
 
-.backlog {
-  width: 100%;
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: 28px 32px;
-}
-
-.backlog-header {
-  margin-bottom: 18px;
-}
-
-.backlog-header h2 {
-  font-size: 18px;
-  font-weight: 600;
-  margin: 0;
-}
-
-.backlog-header p {
-  color: #9aa4c2;
-  font-size: 12.5px;
-  margin: 4px 0 0;
-}
-
-.task-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.backlog-item {
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-
-  background: #1a2136;
-  border: 1px solid #2e3856;
-  border-radius: 8px;
-
-  padding: 16px 18px;
-
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.backlog-item:hover {
-  background: #1e2640;
-  border-color: #51487e;
-}
-
-.task-main {
-  display: flex;
-  align-items: flex-start;
-  min-width: 0;
-  flex: 1;
-}
-
-.task-id {
-  width: 65px;
-  flex-shrink: 0;
-
-  color: #697493;
-  font-size: 12px;
-  padding-top: 2px;
-}
-
-.task-content {
-  min-width: 0;
-}
-
-.task-title {
-  color: #eef1f8;
-  font-size: 14.5px;
-  font-weight: 600;
-  margin-bottom: 5px;
-
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.task-description {
-  color: #9aa4c2;
-  font-size: 12.5px;
-  margin-bottom: 9px;
-
-  max-width: 800px;
-
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.task-footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.task-status,
-.task-priority {
-  display: inline-flex;
-  align-items: center;
-
-  background: #232b45;
-  border-radius: 5px;
-
-  padding: 4px 8px;
-
-  color: #9aa4c2;
-  font-size: 11.5px;
-}
-
-.task-actions {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.add-to-sprint-btn {
-  background: #8b7cf6;
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-  .add-to-sprint-btn:hover {
-    background: #7565ed;
-  }
-
-  .add-to-sprint-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+    .add-to-sprint-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
 
   .remove-from-sprint-btn {
     background: #303951;
@@ -620,261 +553,152 @@
       cursor: not-allowed;
     }
 
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #8b7cf6;
-  margin-right: 6px;
-}
-
-.task-meta {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-shrink: 0;
-}
-
-.assignees {
-  display: flex;
-  align-items: center;
-  min-width: 80px;
-}
-
-.avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  width: 28px;
-  height: 28px;
-
-  margin-left: -5px;
-
-  border: 2px solid #1a2136;
-  border-radius: 50%;
-
-  background: #8b7cf6;
-  color: #fff;
-
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.avatar:first-child {
-  margin-left: 0;
-}
-
-.more-assignees {
-  color: #9aa4c2;
-  font-size: 11px;
-  margin-left: 8px;
-}
-
-.unassigned {
-  color: #697493;
-  font-size: 11.5px;
-}
-
-.updated-date {
-  color: #697493;
-  font-size: 11.5px;
-  white-space: nowrap;
-}
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 300px;
-  background: #1a2136;
-  border: 1px solid #2e3856;
-  border-radius: 8px;
-  text-align: center;
-}
-
-.empty-state .v-icon {
-  color: #697493;
-  margin-bottom: 12px;
-}
-
-.empty-state h2 {
-  color: #eef1f8;
-  font-size: 17px;
-  margin: 0 0 5px;
-}
-
-.empty-state p {
-  color: #9aa4c2;
-  font-size: 12.5px;
-  margin: 0;
-}
-
-.pagination-wrapper {
-  display: flex;
-  justify-content: center;
-  margin-top: 24px;
-}
-
-@media (max-width: 900px) {
-  .backlog {
-    padding: 24px;
-  }
-
-  .updated-date {
-    display: none;
-  }
-}
-
-@media (max-width: 600px) {
-  .backlog {
-    padding: 20px 16px;
-  }
-
-  .header-content {
-    padding: 14px 16px;
-  }
-
-  .app-header h1 {
-    font-size: 18px;
-  }
-
-  .add-task-btn {
-    padding: 8px 14px;
-    font-size: 13px;
-  }
-
-  .backlog-item {
-    padding: 14px;
-  }
-
-  .task-id {
-    width: 45px;
-  }
-
-  .task-description {
-    display: none;
-  }
-
-  .assignees {
-    display: none;
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #8b7cf6;
+    margin-right: 6px;
   }
 
   .task-meta {
-    gap: 0;
-  }
-}
-
-.backlog-create-task button {
     display: flex;
-    margin-left: auto;
-}
+    align-items: center;
+    gap: 20px;
+    flex-shrink: 0;
+  }
 
-  .start-sprint-btn {
-    display: inline-flex;
+  .assignees {
+    display: flex;
+    align-items: center;
+    min-width: 80px;
+  }
+
+  .avatar {
+    display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 10px 16px;
-    border: 1px solid rgba(139, 124, 246, 0.5);
-    border-radius: 8px;
-    background: linear-gradient(135deg, #8b7cf6, #6f5cf0);
+
+    width: 28px;
+    height: 28px;
+
+    margin-left: -5px;
+
+    border: 2px solid #1a2136;
+    border-radius: 50%;
+
+    background: #8b7cf6;
     color: #fff;
-    font-size: 14px;
+
+    font-size: 10px;
     font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
-    .start-sprint-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(139, 124, 246, 0.35);
-    }
+  .avatar:first-child {
+    margin-left: 0;
+  }
 
-  .sprint-icon {
+  .more-assignees {
+    color: #9aa4c2;
     font-size: 11px;
+    margin-left: 8px;
   }
 
-  /* Smaller tablets and phones */
-  @media (max-width: 768px) {
-    .header-content {
-      padding: 14px 16px;
-      gap: 10px;
-      flex-wrap: wrap;
+  .unassigned {
+    color: #697493;
+    font-size: 11.5px;
+  }
+
+  .updated-date {
+    color: #697493;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+    background: #1a2136;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+    text-align: center;
+  }
+
+  .empty-state .v-icon {
+    color: #697493;
+    margin-bottom: 12px;
+  }
+
+  .empty-state h2 {
+    color: #eef1f8;
+    font-size: 17px;
+    margin: 0 0 5px;
+  }
+
+  .empty-state p {
+    color: #9aa4c2;
+    font-size: 12.5px;
+    margin: 0;
+  }
+
+  .pagination-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-top: 24px;
+  }
+
+  @media (max-width: 900px) {
+    .backlog {
+      padding: 24px;
     }
 
-    .app-header h1 {
-      font-size: 20px;
-    }
-
-    .board {
-      padding: 20px 16px;
-      gap: 12px;
+    .updated-date {
+      display: none;
     }
   }
 
   @media (max-width: 600px) {
-      .backlog-item {
-          align-items: flex-start;
-          gap: 10px;
-          padding: 12px;
-      }
-      .task-main {
-          flex: 1;
-          min-width: 0;
-      }
-      .task-id {
-          width: 42px;
-          flex-shrink: 0;
-      }
-      .task-content {
-          flex: 1;
-          min-width: 0;
-      }
-      .task-title {
-          white-space: normal;
-          overflow-wrap: anywhere;
-      }
-      .task-meta {
-          flex-shrink: 0;
-      }
-      .task-description {
-          display: none;
-      }
-      .assignees {
-          display: none;
-      }
-      .updated-date {
-          display: none;
-      }
-  }
-
-  /* Narrow phones */
-  @media (max-width: 400px) {
-    .header-content {
-      padding: 12px;
-      gap: 8px;
+    .backlog {
+      padding: 20px 16px;
     }
 
-    .app-header h1 {
-      font-size: 18px;
-    }
-
-    .board {
-      padding: 16px 12px;
+    .backlog-item {
+      align-items: flex-start;
       gap: 10px;
+      padding: 12px;
     }
 
-    .add-task-btn {
-      padding: 8px 10px;
-      font-size: 12px;
+    .task-main {
+      flex: 1;
+      min-width: 0;
     }
 
-    .start-sprint-btn {
-      padding: 8px 10px;
-      font-size: 12px;
+    .task-id {
+      width: 42px;
+      flex-shrink: 0;
+    }
+
+    .task-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-title {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .task-meta {
+      gap: 0;
+    }
+
+    .task-description,
+    .assignees,
+    .updated-date {
+      display: none;
     }
   }
 </style>

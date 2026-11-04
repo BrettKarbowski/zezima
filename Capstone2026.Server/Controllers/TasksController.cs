@@ -107,7 +107,17 @@ namespace Capstone2026.Server.Controllers
 
             // Automatically attach the task to the project's backlog.
             task.BacklogId = project.Backlog.BacklogId;
-            task.BoardId = null;
+            
+            // Find the default board and attach the task to it
+            var defaultBoard = await _context.Boards.FirstOrDefaultAsync(b =>
+                b.ProjectId == projectId &&
+                b.Status == "default" &&
+                !b.IsArchived);
+
+            if (defaultBoard == null)
+            {
+                return BadRequest("The project does not have a default board.");
+            }
 
             // Assign authenticated user as creator
             task.CreatedById = user.Id;
@@ -345,11 +355,11 @@ namespace Capstone2026.Server.Controllers
                     });
                 }
 
-                if (targetBoard.Status != "active")
+                if (targetBoard.Status != "active" && targetBoard.Status != "default")
                 {
                     return BadRequest(new
                     {
-                        message = "Tasks can only be moved to an active sprint."
+                        message = "Tasks can only be moved to an active sprint or the project's default board."
                     });
                 }
             }
