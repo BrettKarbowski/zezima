@@ -9,16 +9,16 @@
     </button>
 
     <div v-else class="add-task-editor">
-      <input ref="titleInput"
-             v-model="title"
-             type="text"
-             placeholder="Enter a task title"
-             maxlength="60"
-             aria-label="New task title"
-             @keydown.enter.prevent="saveTask"
-             @keydown.esc="cancelCreating" />
-
       <div class="actions">
+        <input ref="titleInput"
+               v-model="title"
+               type="text"
+               placeholder="Enter a task title"
+               maxlength="60"
+               aria-label="New task title"
+               @keydown.enter.prevent="saveTask"
+               @keydown.esc="cancelCreating" />
+
         <button class="save-btn"
                 type="button"
                 :disabled="!title.trim()"
@@ -99,7 +99,7 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 12px 14px;
+    padding: 6px 7px;
     border: 1px solid transparent;
     border-radius: 8px;
     background: transparent;
@@ -121,7 +121,7 @@
   }
 
   .add-task-editor {
-    padding: 12px;
+    padding: 6px;
     background: #1a2136;
     border: 1px solid #8b7cf6;
     border-radius: 8px;
@@ -130,7 +130,7 @@
     .add-task-editor input {
       box-sizing: border-box;
       width: 100%;
-      padding: 10px 12px;
+      padding: 6px 7px;
       border: 1px solid #2e3856;
       border-radius: 5px;
       outline: #232b45;
@@ -146,7 +146,6 @@
     display: flex;
     justify-content: flex-end;
     gap: 10px;
-    margin-top: 12px;
   }
 
     .actions button {
@@ -175,4 +174,5 @@
     .cancel-btn:hover {
       background: #2e3856;
     }
+
 </style>
