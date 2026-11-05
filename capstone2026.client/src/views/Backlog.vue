@@ -479,6 +479,10 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    background: #1a2136;
+    border-radius: 8px;
+    padding: 12px 16px;
+    border: 1px solid #2e3856;
   }
   .mobile-label {
     display: none;
@@ -490,14 +494,11 @@
     justify-content: space-between;
     gap: 20px;
     margin-bottom: 5px;
-    background: #1a2136;
+    background: #161c2c;
     border: 1px solid #2e3856;
     border-radius: 8px;
     padding: 6px 7px;
-
-    transition:
-      background 0.2s ease,
-      border-color 0.2s ease;
+    transition: background 0.2s ease, border-color 0.2s ease;
   }
 
     .backlog-item:hover {

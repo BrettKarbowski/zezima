@@ -1085,16 +1085,16 @@
   }
 
   .task-section {
-      padding: 20px;
-      margin-bottom: 24px;
-      background: #161c2c;
-      border: 1px solid #2e3856;
-      border-radius: 8px;
-      box-sizing: border-box;
+    padding: 20px;
+    margin-bottom: 24px;
+    background: #1a2136;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+    box-sizing: border-box;
   }
 
   .task-heading {
-    background: #161c2c;
+    background: #1a2136;
     border: 1px solid #2e3856;
     border-radius: 8px;
     padding: 8px 12px;
@@ -1125,7 +1125,7 @@
   }
 
   .task-heading {
-    margin-bottom: 18px;
+    margin-bottom: 10px;
   }
 
   .task-number {
@@ -1196,7 +1196,7 @@
     top: 24px;
     width: 100%;
     box-sizing: border-box;
-    background: #161c2c;
+    background: #1a2136;
     border: 1px solid #2e3856;
     border-radius: 8px;
     padding: 18px;
@@ -1283,7 +1283,7 @@
 
   .comment {
     padding: 16px;
-    background: #101525;
+    background: #161c2c;
     border: 1px solid #2e3856;
     border-radius: 8px;
     box-sizing: border-box;
@@ -1365,7 +1365,7 @@
     gap: 10px;
     padding: 12px;
     min-width: 0;
-    background: #101525;
+    background: #161c2c;
     border: 1px solid #2e3856;
     border-radius: 8px;
     box-sizing: border-box;
