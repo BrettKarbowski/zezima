@@ -13,10 +13,23 @@ var builder = WebApplication.CreateBuilder(args);
 //    options.UseNpgsql(
 //        builder.Configuration.GetConnectionString("DefaultConnection")));
 
-var connectionString = 
-    builder.Configuration.GetConnectionString("PostgresConnection")
-    ?? builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Neither PostgresConnection nor  DefaultConnection is configured.");
+string? connectionString;
+
+if (builder.Environment.IsDevelopment())
+{
+    // Local development database
+    connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+}
+else
+{
+    //Azure PostgreSQL database
+    connectionString = builder.Configuration.GetConnectionString("PostgresConnection");
+}
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("The database connection string is not configured.");
+}
 
 var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
 

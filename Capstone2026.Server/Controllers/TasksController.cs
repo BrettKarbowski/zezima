@@ -105,6 +105,13 @@ namespace Capstone2026.Server.Controllers
                 return BadRequest("The project does not have a backlog.");
             }
 
+            var nextBacklogOrder = await _context.Tasks
+                .Where(t => t.BacklogId == project.Backlog.BacklogId)
+                .Select(t => (int?)t.BacklogOrder)
+                .MaxAsync() ?? -1;
+
+            task.BacklogOrder = nextBacklogOrder + 1;
+
             // Automatically attach the task to the project's backlog.
             task.BacklogId = project.Backlog.BacklogId;
             
@@ -532,7 +539,8 @@ namespace Capstone2026.Server.Controllers
             var tasks = await query
                 .Include(t => t.Assignments)
                     .ThenInclude(a => a.User)
-                .OrderBy(t => t.TaskId)
+                .OrderBy(t => t.BacklogOrder)
+                .ThenBy(t => t.TaskId)
                 .ToListAsync();
 
             var result = tasks.Select(t => new
@@ -544,6 +552,7 @@ namespace Capstone2026.Server.Controllers
                 title = t.Title,
                 description = t.Description,
                 taskDetails = t.TaskDetails,
+                backlogOrder = t.BacklogOrder,
                 revisionHistory = t.RevisionHistory,
                 attachments = ReadAttachmentMetadata(t)
                         .Select(a => ToAttachmentResponse(t.TaskId, a))

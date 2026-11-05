@@ -3,7 +3,6 @@
                   @start-sprint="isSprintDialogVisible = true" />
 
   <main class="backlog">
-
     <section class="backlog-header">
       <div>
         <p>
@@ -16,108 +15,137 @@
     <section class="task-list">
       <AddTaskForm @save="addNewTask" />
 
-      <div
-        v-for="task in paginatedTasks"
-        :key="task.taskId"
-        class="backlog-item"
-        @click="openTask(task.taskId)">
-        <div class="task-main">
-          <div class="task-id">
-            #{{ task.taskId }}
-          </div>
+      <draggable v-if="taskStore.tasks.length > 0"
+                 v-model="backlogTasks"
+                 item-key="taskId"
+                 :animation="200"
+                 ghost-class="task-ghost"
+                 chosen-class="task-chosen"
+                 class="backlog-task-list"
+                 @change="handleBacklogChange">
 
-          <div class="task-content">
-            <div class="task-title">
-              {{ task.title }}
-            </div>
+        <template #item="{ element: task }">
+          <div class="backlog-item"
+               @click="openTask(task.taskId)"
+               tabindex="0"
+               @keydown.enter="openTask(task.taskId)">
 
-            <div
-              v-if="task.description"
-              class="task-description">
-              {{ task.description }}
-            </div>
-
-            <div class="task-footer">
-              <span
-                v-if="task.taskDetails?.status"
-                class="task-status">
-                <span class="status-dot"></span>
-                {{ formatStatus(task.taskDetails?.status) }}
-              </span>
-
-              <span
-                v-if="task.taskDetails?.priority"
-                class="task-priority">
-                {{ formatPriority(task.taskDetails?.priority) }}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="task-meta">
-          <div class="assignees">
-            <template
-              v-if="task.assignments?.length">
+            <!-- Task type icon -->
+            <div class="task-type">
               <v-tooltip
-                v-for="assignment in task.assignments.slice(0, 3)"
-                :key="assignment.userId"
-                :text="assignment.user?.username ?? 'Unknown user'">
+                         v-if="task.taskDetails?.taskType"
+                         :text="formatTaskType(task.taskDetails.taskType)">
                 <template #activator="{ props }">
-                  <div
-                    v-bind="props"
-                    class="avatar">
-                    {{ getInitials(assignment.user?.username ?? '?') }}
-                  </div>
+                  <v-icon v-bind="props"
+                          :icon="getTaskTypeIcon(task.taskDetails.taskType)"
+                          :class="getTaskTypeClass(task.taskDetails.taskType)"
+                          size="small"/>
                 </template>
               </v-tooltip>
+            </div>
 
-              <span
-                v-if="task.assignments.length > 3"
-                class="more-assignees">
-                +{{ task.assignments.length - 3 }}
+            <!--
+            <div class="task-type">
+              <span v-if="task.taskDetails?.taskType"
+                    class="task-priority">
+                {{ formatTaskType(task.taskDetails.taskType) }}
               </span>
-            </template>
+            </div>-->
 
-            <span
-              v-else
-              class="unassigned">
-              Unassigned
-            </span>
+            <!-- task number id -->
+            <div class="task-main">
+              <div class="task-id">
+                #{{ task.taskId }}
+              </div>
+
+              <!-- Task ticket title -->
+              <div class="task-content">
+                <div class="task-title">
+                  {{ task.title }}
+                </div>
+              </div>
+            </div>
+
+            <div class="task-meta">
+              <div class="task-footer">
+
+                <!-- Task status -->
+                <span v-if="task.taskDetails?.status"
+                      class="task-status">
+                  <span class="status-dot"></span>
+                  {{ formatStatus(task.taskDetails.status) }}
+                </span>
+              </div>
+
+              <!-- Task User Assignmnet -->
+              <div class="assignees">
+                <template v-if="task.assignments?.length">
+                  <v-tooltip v-for="assignment in task.assignments.slice(0, 3)"
+                             :key="assignment.userId"
+                             :text="assignment.user?.username ?? 'Unknown user'">
+                    <template #activator="{ props }">
+                      <div v-bind="props"
+                           class="avatar">
+                        {{ getInitials(assignment.user?.username ?? '?') }}
+                      </div>
+                    </template>
+                  </v-tooltip>
+
+                  <span v-if="task.assignments.length > 3"
+                        class="more-assignees">
+                    +{{ task.assignments.length - 3 }}
+                  </span>
+                </template>
+
+                <span v-else
+                      class="unassigned">
+                  Unassigned
+                </span>
+              </div>
+
+              <!-- Last updated data -->
+              <div class="updated-date">
+                {{ formatDate(task.lastUpdatedAt) }}
+              </div>
+            </div>
+
+
+            <!-- Add or Remove task from active sprint -->
+            <div class="task-actions"
+                 @click.stop>
+              <button v-if="
+                  activeSprintBoardId !== null &&
+                  task.boardId !== activeSprintBoardId
+                "
+                      class="add-to-sprint-btn"
+                      type="button"
+                      :disabled="isMovingTask"
+                      @click="addTaskToSprint(task.taskId)">
+                <span class="desktop-label">+ Add to sprint</span>
+                <span class="mobile-label">+ Add</span>
+              </button>
+
+              <button v-else-if="
+                  activeSprintBoardId !== null &&
+                  task.boardId === activeSprintBoardId
+                "
+                      class="remove-from-sprint-btn"
+                      type="button"
+                      :disabled="isMovingTask"
+                      @click="removeTaskFromSprint(task.taskId)">
+                <span class="desktop-label">Remove from sprint</span>
+                <span class="mobile-label">Remove</span>
+              </button>
+            </div>
           </div>
+        </template>
+      </draggable>
 
-          <div class="updated-date">
-            {{ formatDate(task.lastUpdatedAt) }}
-          </div>
-
-        </div>
-
-        <div class="task-actions" @click.stop>
-          <button
-            v-if="activeSprintBoardId !== null && task.boardId !== activeSprintBoardId"
-            class="add-to-sprint-btn"
-            type="button"
-            :disabled="isMovingTask"
-            @click="addTaskToSprint(task.taskId)">
-            + Add to sprint
-          </button>
-
-          <button
-            v-else-if="activeSprintBoardId !== null && task.boardId === activeSprintBoardId"
-            class="remove-from-sprint-btn"
-            type="button"
-            :disabled="isMovingTask"
-            @click="removeTaskFromSprint(task.taskId)">
-            Remove from sprint
-          </button>
-        </div>
-      </div>
-
-      <div
-        v-if="taskStore.tasks.length === 0"
-        class="empty-state">
-        <v-icon
-          icon="mdi-clipboard-text-outline"
-          size="48" />
+      <!-- Placeholder for empty data -->
+      <div v-else
+           class="empty-state">
+        <v-icon icon="mdi-clipboard-text-outline"
+                size="48" />
 
         <h2>Backlog is empty</h2>
 
@@ -125,30 +153,18 @@
           Tasks added to this project will appear here.
         </p>
       </div>
-
     </section>
-
-    <div
-      v-if="pageCount > 1"
-      class="pagination-wrapper">
-      <v-pagination
-        v-model="page"
-        :length="pageCount"
-        :total-visible="5"
-        rounded="circle"
-        active-color="#8b7cf6"/>
-    </div>
-
   </main>
 
   <SprintStartDialog v-model="isSprintDialogVisible"
-                   :error-message="sprintError"
-                   @start="handleSprintStart" />
+                     :error-message="sprintError"
+                     @start="handleSprintStart" />
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, onMounted, watch } from 'vue'
+  import { ref, computed, onMounted } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+  import draggable from 'vuedraggable'
   import AddTaskForm from '@/components/tasks/AddTaskForm.vue'
   import { useTaskStore } from '@/stores/taskStore'
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
@@ -156,6 +172,7 @@
   import SprintStartDialog from '@/components/sprints/SprintStartDialog.vue'
   import type { SprintConfiguration } from '@/models/SprintConfiguration'
   import type { ProjectBoard } from '@/models/ProjectBoard'
+  import type { Task } from '@/models/Task'
 
   const route = useRoute()
   const router = useRouter()
@@ -185,23 +202,31 @@
     )?.boardId ?? null
   )
 
-  // Pagination section
-  const page = ref(1)
-  const itemsPerPage = 10
-
-  const pageCount = computed(() =>
-    Math.ceil(taskStore.tasks.length / itemsPerPage)
-  )
-
-  const paginatedTasks = computed(() => {
-    const start = (page.value - 1) * itemsPerPage
-
-    return taskStore.tasks.slice(
-      start,
-      start + itemsPerPage
-    )
+  // Movable tasks in the backlog are managed through the taskStore
+  const backlogTasks = computed({
+    get: () => taskStore.tasks,
+    set: (tasks: Task[]) => {
+      taskStore.tasks = tasks
+    }
   })
 
+  const handleBacklogChange = async () => {
+    const taskIds = taskStore.tasks.map(task => task.taskId)
+
+    try {
+      await axios.put(
+        `${API_BASE_URL}/api/projects/${projectId}/backlog/order`,
+        { taskIds },
+        { withCredentials: true }
+      )
+    } catch (error) {
+      console.error('Failed to save backlog order:', error)
+
+      await taskStore.fetchTasks(projectId)
+    }
+  }
+
+  // Handle the start of a new sprint by sending a request to the API
   async function handleSprintStart(configuration: SprintConfiguration)
   {
     sprintError.value = ''
@@ -240,6 +265,7 @@
     }
   }
 
+  // Load project boards from the API
   async function loadProjectBoards() {
     try {
       const response = await axios.get(
@@ -253,6 +279,7 @@
     }
   }
 
+  // Add a task to the active sprint by updating its board assignment
   async function addTaskToSprint(taskId: number) {
     if (activeSprintBoardId.value === null || isMovingTask.value) {
       return
@@ -282,6 +309,7 @@
     }
   }
 
+  // Remove a task from the active sprint by updating its board assignment to the default board
   async function removeTaskFromSprint(taskId: number) {
     if (defaultBoardId.value === null || activeSprintBoardId.value === null || isMovingTask.value) {
       return
@@ -314,6 +342,7 @@
     }
   }
 
+  // Add a new task to the backlog by calling the taskStore's createTask method
   async function addNewTask(task: {
     title: string
     description: string
@@ -328,6 +357,15 @@
     }
   }
 
+  // Formatters and utility functions for displaying task information
+  function formatTaskType(taskType: string) {
+    if (!taskType) {
+      return ''
+    }
+    return taskType.charAt(0).toUpperCase() + taskType.slice(1)
+  }
+
+  // Format the status of a task for display purposes
   function formatStatus(status: string) {
     switch (status) {
       case 'toDo':
@@ -343,6 +381,38 @@
     }
   }
 
+  // Get the appropriate icon for a task type
+  function getTaskTypeIcon(taskType: string): string {
+    switch (taskType.toLowerCase()) {
+      case 'task':
+        return 'mdi-checkbox-marked-outline';
+
+      case 'bug':
+        return 'mdi-bug';
+
+      case 'feature':
+        return 'mdi-lightbulb-outline';
+
+      default:
+        return 'mdi-help-circle-outline';
+    }
+  }
+
+  // Get the appropriate CSS class for a task type
+  function getTaskTypeClass(taskType: string): string {
+    switch (taskType.toLowerCase()) {
+      case 'task':
+        return 'task-type-task';
+      case 'bug':
+        return 'task-type-bug';
+      case 'feature':
+        return 'task-type-feature';
+      default:
+        return 'task-type-unknown';
+    }
+  }
+
+  // Format the priority of a task for display purposes
   function formatPriority(priority: string) {
     if (!priority) {
       return ''
@@ -350,6 +420,7 @@
     return priority.charAt(0).toUpperCase() + priority.slice(1)
   }
 
+  // Format a date string into a more readable format
   function formatDate(date: string) {
     if (!date) {
       return ''
@@ -357,6 +428,7 @@
     return new Date(date).toLocaleDateString()
   }
 
+  // Get the initials of a username for display in avatars
   function getInitials(username: string) {
     if (!username) {
       return '?'
@@ -373,16 +445,6 @@
   function openTask(taskId: number) {
     router.push(`/tasks/${taskId}`)
   }
-
-  // Reset pagination when tasks change
-  watch(
-    () => taskStore.tasks.length,
-    () => {
-      if (page.value > pageCount.value) {
-        page.value = Math.max(1, pageCount.value)
-      }
-    }
-  )
   
   onMounted(async () => {
     await Promise.all([
@@ -418,19 +480,20 @@
     flex-direction: column;
     gap: 8px;
   }
-
+  .mobile-label {
+    display: none;
+  }
   .backlog-item {
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 20px;
-
+    margin-bottom: 5px;
     background: #1a2136;
     border: 1px solid #2e3856;
     border-radius: 8px;
-
-    padding: 16px 18px;
+    padding: 6px 7px;
 
     transition:
       background 0.2s ease,
@@ -509,6 +572,10 @@
     display: flex;
     align-items: center;
     flex-shrink: 0;
+  }
+
+  .task-actions button {
+    min-width: 140px;
   }
 
   .add-to-sprint-btn {
@@ -644,11 +711,53 @@
     margin: 0;
   }
 
-  .pagination-wrapper {
-    display: flex;
-    justify-content: center;
-    margin-top: 24px;
-  }
+.task-type {
+  width: 65px;
+}
+
+.backlog-item:active {
+  cursor: grabbing;
+}
+
+.drag-indicator {
+  display: inline-flex;
+  align-items: center;
+  color: #888;
+  margin-right: 8px;
+  cursor: grab;
+}
+
+.task-ghost {
+  opacity: 0.35;
+  background-color: #51cfb2;
+  border: 2px dashed #51cfb2;
+}
+
+.task-chosen {
+  cursor: grabbing;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+}
+.task-type {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+}
+.task-type-task {
+  color: #51cfb2;
+}
+.task-type-bug {
+  color: #e55353;
+}
+.task-type-feature {
+  color: #9775fa;
+}
+.task-type-unknown {
+  color: #a0a0a0;
+}
+
 
   @media (max-width: 900px) {
     .backlog {
@@ -686,9 +795,25 @@
       min-width: 0;
     }
 
+    .desktop-label {
+      display: none;
+    }
+
+    .mobile-label{
+      display: inline;
+    }
+    .task-actions button {
+      font-size: 0.65rem;
+      padding: 4px 6px;
+      white-space: nowrap;
+    }
+    .task-type {
+      display: none;
+    }
     .task-title {
-      white-space: normal;
-      overflow-wrap: anywhere;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .task-meta {
