@@ -484,7 +484,7 @@
     justify-content: space-between;
     gap: 20px;
     margin-bottom: 5px;
-    background: #161c2c;
+    background: #1a2136;
     border: 1px solid #2e3856;
     border-radius: 8px;
     padding: 6px 7px;
