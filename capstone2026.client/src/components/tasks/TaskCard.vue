@@ -101,11 +101,12 @@
       border-left-color: #ff6b6b;
     }
 
-    .task-title,
-    .task-description {
-        overflow-wrap: anywhere;
-        word-break: normal;
-    }
+  .task-title,
+  .task-description {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   .task-title {
     margin: 0;

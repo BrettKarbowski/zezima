@@ -5,6 +5,7 @@ import plugin from '@vitejs/plugin-vue';
 import vueDevTools from 'vite-plugin-vue-devtools'
 import vuetify from 'vite-plugin-vuetify'
 
+
 export default defineConfig({
   plugins: [
     vueDevTools(),

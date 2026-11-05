@@ -536,6 +536,9 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useTaskStore } from '@/stores/taskStore'
   import axios from 'axios'
+  import 'vuetify/styles'
+  import '@mdi/font/css/materialdesignicons.css'
+  import { createVuetify } from 'vuetify'
   import type { Task } from '@/models/Task'
   import type { TaskComment } from '@/models/TaskComment'
   import type { TaskAttachment } from '@/models/TaskAttachment'
@@ -583,9 +586,9 @@
   ]
 
   const taskTypeOptions = [
-    { label: 'Task', value: 'task' },
-    { label: 'Bug', value: 'bug' },
-    { label: 'Feature', value: 'feature' }
+    { label: 'Task', value: 'task', icon: 'mdi-checkbox-marked-outline' },
+    { label: 'Bug', value: 'bug', icon: 'mdi-bug' },
+    { label: 'Feature', value: 'feature', icon: 'mdi-lightbulb-outline' }
   ]
 
   // Attachments section

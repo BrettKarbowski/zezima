@@ -148,6 +148,9 @@ namespace Capstone2026.Server.Migrations
                     b.Property<int>("BacklogId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("BacklogOrder")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("BoardId")
                         .HasColumnType("integer");
 
