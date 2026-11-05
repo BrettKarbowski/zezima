@@ -3,16 +3,16 @@
                   @start-sprint="isSprintDialogVisible = true" />
 
   <main class="backlog">
-    <section class="backlog-header">
-      <div>
-        <p>
-          {{ taskStore.tasks.length }}
-          {{ taskStore.tasks.length === 1 ? 'task' : 'tasks' }}
-        </p>
-      </div>
-    </section>
-
     <section class="task-list">
+      <section class="backlog-header">
+        <div>
+          <p>
+            {{ taskStore.tasks.length }}
+            {{ taskStore.tasks.length === 1 ? 'task' : 'tasks' }}
+          </p>
+        </div>
+      </section>
+
       <AddTaskForm @save="addNewTask" />
 
       <draggable v-if="taskStore.tasks.length > 0"
@@ -32,26 +32,24 @@
 
             <!-- Task type icon -->
             <div class="task-type">
-              <v-tooltip
-                         v-if="task.taskDetails?.taskType"
+              <v-tooltip v-if="task.taskDetails?.taskType"
                          :text="formatTaskType(task.taskDetails.taskType)">
                 <template #activator="{ props }">
                   <v-icon v-bind="props"
                           :icon="getTaskTypeIcon(task.taskDetails.taskType)"
                           :class="getTaskTypeClass(task.taskDetails.taskType)"
-                          size="small"/>
+                          size="small" />
                 </template>
               </v-tooltip>
             </div>
 
             <!--
-            <div class="task-type">
-              <span v-if="task.taskDetails?.taskType"
-                    class="task-priority">
-                {{ formatTaskType(task.taskDetails.taskType) }}
-              </span>
-            </div>-->
-
+        <div class="task-type">
+          <span v-if="task.taskDetails?.taskType"
+                class="task-priority">
+            {{ formatTaskType(task.taskDetails.taskType) }}
+          </span>
+        </div>-->
             <!-- task number id -->
             <div class="task-main">
               <div class="task-id">
@@ -465,20 +463,16 @@
     padding: 28px 32px;
   }
 
-  .backlog-header {
-    margin-bottom: 18px;
-  }
-
   .backlog-header p {
     color: #9aa4c2;
     font-size: 12.5px;
-    margin: 4px 0 0;
   }
 
   .task-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    padding: 12px 16px;
   }
   .mobile-label {
     display: none;
@@ -494,10 +488,7 @@
     border: 1px solid #2e3856;
     border-radius: 8px;
     padding: 6px 7px;
-
-    transition:
-      background 0.2s ease,
-      border-color 0.2s ease;
+    transition: background 0.2s ease, border-color 0.2s ease;
   }
 
     .backlog-item:hover {

@@ -7,12 +7,19 @@
 				<p class="subtitle">Choose a project to open its board and backlog.</p>
 			</div>
 
-			<router-link to="/projects/archived" class="archived-projects-link">
+			<router-link to="/projects/archived"
+									 class="archived-projects-link">
+
 				Archived Projects
 			</router-link>
 		</div>
 
-		<p v-if="error" class="error-message" role="alert">{{ error }}</p>
+		<p v-if="error"
+			 class="error-message"
+			 role="alert">
+
+		{{ error }}
+		</p>
 
 		<form class="quick-add-project" @submit.prevent="createProject">
 			<input v-model="name"
@@ -21,7 +28,10 @@
 						 placeholder="+ Add a project..."
 						 aria-label="New project name"
 						 required />
-			<button type="submit" :disabled="creating || !name.trim()">
+
+			<button type="submit"
+							:disabled="creating || !name.trim()">
+
 				{{ creating ? 'Adding...' : 'Add project' }}
 			</button>
 		</form>
@@ -36,12 +46,26 @@
 				</thead>
 				<tbody>
 					<tr v-if="projectStore.loading">
-						<td colspan="4" class="table-message">Loading projects...</td>
+						<td colspan="4"
+								class="table-message">
+
+						Loading projects...
+						</td>
 					</tr>
+
 					<tr v-else-if="projectStore.projects.length === 0">
-						<td colspan="4" class="table-message">No projects yet. Create one to get started.</td>
+						<td colspan="4"
+								class="table-message">
+
+						No projects yet. Create one to get started.
+						</td>
 					</tr>
-					<tr v-for="project in projectStore.projects" :key="project.projectId" class="project-row" @click="openProject(project.projectId)">
+
+					<tr v-for="project in projectStore.projects"
+							:key="project.projectId"
+							class="project-row"
+							@click="openProject(project.projectId)">
+
 						<td class="project-name">{{ project.name }}</td>
 
 						<td class="project-actions">
@@ -259,7 +283,10 @@
 </script>
 
 <style scoped>
-	h1 { margin: 0; font-size: 30px; }
+	h1 {
+		margin: 0;
+		font-size: 30px;
+	}
 
 	.open-button {
 		border: 0;
@@ -269,7 +296,12 @@
 		font-weight: 600;
 	}
 
-	label { display: grid; gap: 7px; color: #c5cbe0; font-size: 13px; }
+	label {
+		display: grid;
+		gap: 7px;
+		color: #c5cbe0;
+		font-size: 13px;
+	}
 
 	input,
 	textarea {

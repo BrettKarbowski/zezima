@@ -1084,9 +1084,20 @@
     color: #eef1f8;
   }
 
-  .task-header {
-    background: #161c2c;
-    border-bottom: 1px solid #2e3856;
+  .task-section {
+    padding: 20px;
+    margin-bottom: 24px;
+    background: #1a2136;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  .task-heading {
+    background: #1a2136;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+    padding: 8px 12px;
   }
 
   .header-inner {
@@ -1114,7 +1125,7 @@
   }
 
   .task-heading {
-    margin-bottom: 18px;
+    margin-bottom: 10px;
   }
 
   .task-number {
@@ -1152,7 +1163,9 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 14px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #2e3856;
   }
 
     .section-heading h2 {
@@ -1166,6 +1179,7 @@
     color: #c2c9dc;
     font-size: 14px;
     line-height: 1.7;
+    min-height: 60px;
   }
 
     .description-content p {
@@ -1180,15 +1194,27 @@
   .task-sidebar {
     position: sticky;
     top: 24px;
-    background: #161c2c;
+    width: 100%;
+    box-sizing: border-box;
+    background: #1a2136;
     border: 1px solid #2e3856;
     border-radius: 8px;
     padding: 18px;
   }
 
   .sidebar-section {
+    width: 100%;
+    min-width: 0;
     padding: 16px 0;
     border-bottom: 1px solid #2e3856;
+  }
+
+  .sidebar-section :deep(.v-input) {
+      width: 100%;
+  }
+  .sidebar-section :deep(.v-field) {
+      width: 100%;
+      box-sizing: border-box;
   }
 
     .sidebar-section:first-child {
@@ -1260,6 +1286,7 @@
     background: #161c2c;
     border: 1px solid #2e3856;
     border-radius: 8px;
+    box-sizing: border-box;
   }
 
   .comment-reply {
@@ -1273,10 +1300,15 @@
     gap: 10px;
   }
 
+  .comment-header :deep(.v-avatar) {
+      flex-shrink: 0;
+  }
+
   .comment-author {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
   }
 
     .comment-author strong {
@@ -1295,10 +1327,13 @@
     font-size: 14px;
     line-height: 1.6;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .comment-editor {
-    margin-top: 20px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #2e3856;
   }
 
   .comment-actions {
@@ -1321,6 +1356,140 @@
 
   .comments-empty {
     margin-bottom: 16px;
+  }
+
+  /* Attachments */
+  .attachments-list {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    min-width: 0;
+    background: #161c2c;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  .attachment-item {
+    padding: 12px 14px;
+    background: #101525;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+  }
+
+  .attachment-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    background: #202941;
+    border-radius: 6px;
+    color: #8b7cf6;
+  }
+
+  .attachment-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .attachment-name {
+    color: #eef1f8;
+    font-size: 13px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .attachment-meta {
+    color: #697493;
+    font-size: 11px;
+  }
+
+  .attachment-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 4px;
+  }
+
+  .no-attachments {
+    padding: 24px;
+    text-align: center;
+    color: #697493;
+    background: #161c2c;
+    border: 1px dashed #2e3856;
+    border-radius: 8px;
+  }
+
+  .new-attachments {
+    margin-top: 20px;
+  }
+
+  .selected-files {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .selected-file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    background: #1a2136;
+    border: 1px solid #2e3856;
+    border-radius: 6px;
+  }
+
+  .selected-file-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+    color: #c2c9dc;
+    font-size: 13px;
+  }
+
+    .selected-file-info span:first-of-type {
+      overflow-wrap: anywhere;
+    }
+
+    .selected-file-info .file-size {
+      flex-shrink: 0;
+      color: #697493;
+      font-size: 11px;
+    }
+
+  .pending-removals {
+    margin-top: 18px;
+    padding: 14px;
+    background: #251c2c;
+    border: 1px solid #55334b;
+    border-radius: 8px;
+  }
+
+    .pending-removals h3 {
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #e6a3b8;
+    }
+
+  .pending-removal-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    color: #c2c9dc;
+    font-size: 13px;
   }
 
   @media (max-width: 960px) {
@@ -1359,18 +1528,45 @@
     }
   }
 
+  /* General Vuetify field styling */
+  .task-page :deep(.v-field) {
+    width: 100%;
+  }
+
+  /* Text field and select input alignment */
+  .task-page :deep(.v-field__input) {
+    min-height: 44px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: 14px;
+    padding-right: 14px;
+    align-items: center;
+  }
+
+  /* Textarea alignment */
   .task-page :deep(.v-textarea .v-field__input) {
-    padding-top: 16px;
-    padding-bottom: 12px;
-    line-height: 1.6;
     align-items: flex-start;
+    padding: 12px 14px;
+    line-height: 1.6;
   }
 
-  .task-page :deep(.v-textarea .v-field__field) {
-    padding-top: 4px;
+  /* Actual textarea element */
+  .task-page :deep(.v-textarea textarea) {
+    padding-left: 14px;
+    align-self: flex-start;
+    min-height: 120px;
+    line-height: 1.6;
   }
 
-  .task-page :deep(.v-textarea .v-label) {
+  /* Field labels */
+  .task-page :deep(.v-field-label) {
+    padding-left: 8px;
     line-height: 1.4;
+  }
+
+  /* Ensure fields don't overflow their containers */
+  .task-page :deep(.v-input) {
+    width: 100%;
+    min-width: 0;
   }
 </style>
