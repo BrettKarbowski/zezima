@@ -22,6 +22,12 @@ namespace Capstone2026.Server.Controllers
         }
 
         // POST: api/projects
+        /// <summary>
+        /// Creates a project for the authenticated user, along with its backlog and default board.
+        /// </summary>
+        /// <param name="project">The project to create.</param>
+        /// <returns>A 201 Created response with the project details, or a 401 Unauthorized response if the user is not
+        /// authenticated.</returns>
         [HttpPost]
         public async Task<IActionResult> CreateProject(Project project)
         {
@@ -83,6 +89,11 @@ namespace Capstone2026.Server.Controllers
         }
 
         // GET: api/projects
+        /// <summary>
+        /// Retrieves the current user's non-archived projects.
+        /// </summary>
+        /// <returns>An <see cref="IActionResult"/> containing the project details, or an unauthorized response if the user
+        /// cannot be retrieved.</returns>
         [HttpGet]
         public async Task<IActionResult> GetUsersProjects()
         {
@@ -94,7 +105,7 @@ namespace Capstone2026.Server.Controllers
             }
 
             var projects = await _context.ProjectMembers
-                .Where(pm => pm.UserId == user.Id)
+                .Where(pm => pm.UserId == user.Id && !pm.Project.IsArchived)
                 .Select(pm => new
                 {
                     projectId = pm.Project.ProjectId,
@@ -109,6 +120,12 @@ namespace Capstone2026.Server.Controllers
         }
 
         // GET: api/projects/{projectId}
+        /// <summary>
+        /// Retrieves a project and its members.
+        /// </summary>
+        /// <param name="projectId">The ID of the project to retrieve.</param>
+        /// <returns>An <see cref="IActionResult"/> containing the project details and members, or an unauthorized, forbidden, or
+        /// not-found response.</returns>
         [HttpGet("{projectId}")]
         public async Task<IActionResult> GetOneProject(int projectId)
         {
@@ -153,16 +170,184 @@ namespace Capstone2026.Server.Controllers
             });
         }
 
+        // PUT: api/projects/{projectId}
+        /// <summary>
+        /// Updates a project’s name and description.
+        /// </summary>
+        /// <param name="projectId">The identifier of the project to update.</param>
+        /// <param name="updatedProject">The project containing the updated name and description.</param>
+        /// <returns>An action result indicating whether the request was authorized and the project was found, or containing the
+        /// updated project details.</returns>
         [HttpPut("{projectId}")]
         public async Task<IActionResult> UpdateProject(int projectId, Project updatedProject)
         {
-            return null;
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            var projectMember = await _context.ProjectMembers
+                .FirstOrDefaultAsync(pm => 
+                pm.ProjectId == projectId && 
+                pm.UserId == user.Id);
+
+            if (projectMember == null)
+            {
+                return Forbid();
+            }
+
+            var project = await _context.Projects
+                .FirstOrDefaultAsync(p => p.ProjectId == projectId);
+
+            if (project == null)
+            {
+                return NotFound();
+            }
+
+            project.Name = updatedProject.Name;
+            project.Description = updatedProject.Description;
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                projectId = project.ProjectId,
+                name = project.Name,
+                description = project.Description,
+                createdAt = project.CreatedAt,
+                isArchived = project.IsArchived
+            });
         }
 
+        // DELETE: api/projects/{projectId}/archive
+        /// <summary>
+        /// Archives the specified project for the authenticated project member.
+        /// </summary>
+        /// <param name="projectId">The identifier of the project to archive.</param>
+        /// <returns>A result indicating whether the request was unauthorized, forbidden, or the project was not found;
+        /// otherwise, returns a no-content result.</returns>
         [HttpDelete("{projectId}/archive")]
         public async Task<IActionResult> ArchiveProject(int projectId)
         {
-            return null;
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            var projectMember = await _context.ProjectMembers
+                .FirstOrDefaultAsync(pm =>
+                pm.ProjectId == projectId &&
+                pm.UserId == user.Id);
+
+            if (projectMember == null)
+            {
+                return Forbid();
+            }
+
+            var project = await _context.Projects
+                .FirstOrDefaultAsync(p => p.ProjectId == projectId);
+
+            if (project == null)
+            {
+                return NotFound();
+            }
+
+            if (project.IsArchived)
+            {
+                return NoContent();
+            }
+
+            project.IsArchived = true;
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        // POST: api/projects/{projectId}/restore
+        /// <summary>
+        /// Restores an archived project.
+        /// </summary>
+        /// <param name="projectId">The ID of the project to restore.</param>
+        /// <returns>An action result containing the restored project's details, or an appropriate error response if the user is
+        /// unauthorized, is not a project member, or the project is not found.</returns>
+        [HttpPost("{projectId}/restore")]
+        public async Task<IActionResult> RestoreProject(int projectId)
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            var projectMember = await _context.ProjectMembers
+                .FirstOrDefaultAsync(pm =>
+                pm.ProjectId == projectId &&
+                pm.UserId == user.Id);
+
+            if (projectMember == null)
+            {
+                return Forbid();
+            }
+
+            var project = await _context.Projects
+                .FirstOrDefaultAsync(p => p.ProjectId == projectId);
+
+            if (project == null)
+            {
+                return NotFound();
+            }
+
+            project.IsArchived = false;
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                projectId = project.ProjectId,
+                name = project.Name,
+                description = project.Description,
+                createdAt = project.CreatedAt,
+                isArchived = project.IsArchived
+            });
+        }
+
+        // GET: api/projects/archived
+        /// <summary>
+        /// Retrieves the authenticated user's archived projects.
+        /// </summary>
+        /// <returns>An HTTP 401 response if the user is not found; otherwise, an HTTP 200 response containing the user's
+        /// archived projects.</returns>
+        [HttpGet("archived")]
+        public async Task<IActionResult> GetUsersArchivedProjects()
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            var projects = await _context.ProjectMembers
+                .Where(pm =>
+                pm.UserId == user.Id && 
+                pm.Project.IsArchived)
+                .Select(pm => new
+                {
+                    projectId = pm.Project.ProjectId,
+                    name = pm.Project.Name,
+                    description = pm.Project.Description,
+                    createdAt = pm.Project.CreatedAt,
+                    isArchived = pm.Project.IsArchived
+                })
+                .ToListAsync();
+
+            return Ok(projects);
         }
     }
 }
