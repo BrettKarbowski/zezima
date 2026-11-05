@@ -1,4 +1,5 @@
 ﻿using Capstone2026.Server.Data;
+using Capstone2026.Server.DTOs;
 using Capstone2026.Server.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -348,6 +349,64 @@ namespace Capstone2026.Server.Controllers
                 .ToListAsync();
 
             return Ok(projects);
+        }
+
+        [HttpPut("{projectId:int}/backlog/order")]
+        public async Task<IActionResult> UpdateBacklogOrder(int projectId, [FromBody] BacklogOrderRequest request)
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            var projectMember = await _context.ProjectMembers
+                .FirstOrDefaultAsync(pm =>
+                pm.ProjectId == projectId &&
+                pm.UserId == user.Id);
+
+            if (projectMember == null)
+            {
+                return Forbid();
+            }
+
+            if (request?.TaskIds == null)
+            {
+                return BadRequest("Task IDs are required.");
+            }
+
+            if (request.TaskIds.Distinct().Count() != request.TaskIds.Count)
+            {
+                return BadRequest("Task IDs must be unique.");
+            }
+
+            var backlogTasks = await _context.Tasks
+                .Where(task => task.Backlog != null &&
+                task.Backlog.ProjectId == projectId && 
+                !task.IsArchived)
+                .ToListAsync();
+
+            var existingTaskIds = backlogTasks.Select(task => task.TaskId).ToHashSet();
+
+            var submittedTaskIds = request.TaskIds.ToHashSet();
+
+            if (!existingTaskIds.SetEquals(submittedTaskIds))
+            {
+                return BadRequest("The submitted task IDs must match the project's backlog tasks.");
+            }
+
+            var taskById = backlogTasks.ToDictionary(task => task.TaskId);
+
+            for (var position = 0; position < request.TaskIds.Count; position++)
+            {
+                var taskId = request.TaskIds[position];
+                taskById[taskId].BacklogOrder = position;
+            }
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
         }
     }
 }

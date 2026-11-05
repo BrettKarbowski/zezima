@@ -17,6 +17,7 @@ namespace Capstone2026.Server.Models
         public DateTime CreatedAt { get; set; }
         public DateTime LastUpdatedAt { get; set; }
         public bool IsArchived { get; set; }
+        public int BacklogOrder { get; set; }
 
         // Relationships
         public Backlog? Backlog { get; set; }

@@ -34,8 +34,10 @@ export const useTaskStore = defineStore('tasks', {
         })
 
         if (!response.ok) {
+          const errorText = await response.text()
+
           throw new Error(
-            `Failed to fetch tasks: ${response.status}`
+            `Failed to fetch tasks: ${response.status} - ${errorText}`
           )
         }
 

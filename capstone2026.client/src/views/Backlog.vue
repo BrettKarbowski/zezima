@@ -210,21 +210,20 @@
     }
   })
 
-  function handleBacklogChange(event: {
-    moved?: {
-      element: Task
-      oldIndex: number
-      newIndex: number
-    }
-  }) {
-    if (!event.moved) {
-      return
-    }
+  const handleBacklogChange = async () => {
+    const taskIds = taskStore.tasks.map(task => task.taskId)
 
-    console.log(
-      `Task ${event.moved.element.taskId} moved from position ` +
-      `${event.moved.oldIndex} to ${event.moved.newIndex}`
-    )
+    try {
+      await axios.put(
+        `${API_BASE_URL}/api/projects/${projectId}/backlog/order`,
+        { taskIds },
+        { withCredentials: true }
+      )
+    } catch (error) {
+      console.error('Failed to save backlog order:', error)
+
+      await taskStore.fetchTasks(projectId)
+    }
   }
 
   // Handle the start of a new sprint by sending a request to the API
