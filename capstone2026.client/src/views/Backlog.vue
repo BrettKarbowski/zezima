@@ -75,29 +75,18 @@
                 </span>
               </div>
 
-              <!-- Task User Assignmnet -->
-              <div class="assignees">
-                <template v-if="task.assignments?.length">
-                  <v-tooltip v-for="assignment in task.assignments.slice(0, 3)"
-                             :key="assignment.userId"
-                             :text="assignment.user?.username ?? 'Unknown user'">
-                    <template #activator="{ props }">
-                      <div v-bind="props"
-                           class="avatar">
-                        {{ getInitials(assignment.user?.username ?? '?') }}
-                      </div>
-                    </template>
-                  </v-tooltip>
-
-                  <span v-if="task.assignments.length > 3"
-                        class="more-assignees">
-                    +{{ task.assignments.length - 3 }}
+              <!-- Task Labels -->
+              <div class="task-labels">
+                <template v-if="task.taskDetails?.labels?.length">
+                  <span v-for="label in task.taskDetails.labels"
+                        :key="label"
+                        class="task-label">
+                    {{ label }}
                   </span>
                 </template>
 
-                <span v-else
-                      class="unassigned">
-                  Unassigned
+                <span v-else class="no-labels">
+                  No labels
                 </span>
               </div>
 
@@ -426,20 +415,6 @@
     return new Date(date).toLocaleDateString()
   }
 
-  // Get the initials of a username for display in avatars
-  function getInitials(username: string) {
-    if (!username) {
-      return '?'
-    }
-
-    return username
-      .split(' ')
-      .map(part => part.charAt(0))
-      .join('')
-      .substring(0, 2)
-      .toUpperCase()
-  }
-
   function openTask(taskId: number) {
     router.push(`/tasks/${taskId}`)
   }
@@ -451,7 +426,6 @@
     ])
 
     console.log('First task:', taskStore.tasks[0])
-    console.log('First task assignments:', taskStore.tasks[0]?.assignments)
   })
 </script>
 
@@ -626,43 +600,29 @@
     flex-shrink: 0;
   }
 
-  .assignees {
+  .task-labels {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-width: 260px;
     min-width: 80px;
   }
 
-  .avatar {
-    display: flex;
+  .task-label {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-
-    width: 28px;
-    height: 28px;
-
-    margin-left: -5px;
-
-    border: 2px solid #1a2136;
-    border-radius: 50%;
-
-    background: #8b7cf6;
-    color: #fff;
-
-    font-size: 10px;
-    font-weight: 600;
+    background: #303951;
+    border: 1px solid #46516e;
+    border-radius: 5px;
+    padding: 3px 7px;
+    color: #c4baff;
+    font-size: 10.5px;
+    font-weight: 500;
+    white-space: nowrap;
   }
 
-  .avatar:first-child {
-    margin-left: 0;
-  }
-
-  .more-assignees {
-    color: #9aa4c2;
-    font-size: 11px;
-    margin-left: 8px;
-  }
-
-  .unassigned {
+  .no-labels {
     color: #697493;
     font-size: 11.5px;
   }
@@ -812,9 +772,13 @@
     }
 
     .task-description,
-    .assignees,
     .updated-date {
       display: none;
+    }
+
+    .task-labels {
+        max-width: 150px;
+        min-width: 0;
     }
   }
 </style>

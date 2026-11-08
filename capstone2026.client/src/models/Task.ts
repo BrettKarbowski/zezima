@@ -1,4 +1,3 @@
-import type { TaskAssignment } from './TaskAssignment'
 import type { TaskComment } from './TaskComment'
 import type { TaskAttachment } from './TaskAttachment'
 
@@ -15,6 +14,7 @@ export interface Task {
     status?: string
     priority?: string
     taskType?: string
+    labels?: string[]
   } | null
 
   revisionHistory?: unknown 
@@ -24,6 +24,4 @@ export interface Task {
   createdAt: string
   lastUpdatedAt: string
   isArchived: boolean
-
-  assignments: TaskAssignment[]
 }

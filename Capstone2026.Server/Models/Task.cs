@@ -23,6 +23,5 @@ namespace Capstone2026.Server.Models
         public Backlog? Backlog { get; set; }
         public Board? Board { get; set; }
         public User? CreatedBy { get; set; }
-        public ICollection<TaskAssignment> Assignments { get; set; } = new List<TaskAssignment>();
     }
 }

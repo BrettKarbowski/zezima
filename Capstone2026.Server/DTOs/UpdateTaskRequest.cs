@@ -9,6 +9,5 @@ namespace Capstone2026.Server.DTOs
         public int? BoardId { get; set; }
         public JsonElement? TaskDetails { get; set; }
         public JsonElement? Attachments { get; set; }
-        public List<int>? AssigneeIds { get; set; }
     }
 }
