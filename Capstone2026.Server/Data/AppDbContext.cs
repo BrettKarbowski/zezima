@@ -22,8 +22,6 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
 
     public DbSet<Models.Task> Tasks => Set<Models.Task>();
 
-    public DbSet<TaskAssignment> TaskAssignments => Set<TaskAssignment>();
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -166,14 +164,15 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
                 .IsRequired()
                 .HasDefaultValue(false);
 
-            // Flexible task information, mainly including TaskType, Status, and Priority.
+            // Flexible task information, mainly including TaskType, Status, Priority, and Labels
             //
             // Example:
             //
             // {
             //     "taskType": "Bug",
             //     "status": "InProgress",
-            //     "priority": "High"
+            //     "priority": "High",
+            //     "labels": ["Issue", "Important"]
             // }
             entity.Property(e => e.TaskDetails)
                 .HasColumnType("jsonb");
@@ -213,29 +212,6 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
                 .WithMany(e => e.CreatedTasks)
                 .HasForeignKey(e => e.CreatedById)
                 .OnDelete(DeleteBehavior.Restrict);
-        });
-
-        // Task Assignment - joining table for keeping track of users assigned to specific tasks
-        modelBuilder.Entity<TaskAssignment>(entity =>
-        {
-            // A task/user pair can only exist once.
-            entity.HasKey(e => new
-            {
-                e.TaskId,
-                e.UserId
-            });
-
-            // Task to Assignment
-            entity.HasOne(e => e.Task)
-                .WithMany(e => e.Assignments)
-                .HasForeignKey(e => e.TaskId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            // User to Assignment
-            entity.HasOne(e => e.User)
-                .WithMany(e => e.TaskAssignments)
-                .HasForeignKey(e => e.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

@@ -362,58 +362,43 @@
 
               </div>
 
-              <!-- Assignees -->
+              <!-- Labels -->
               <div class="sidebar-section">
-
                 <div class="sidebar-label">
-                  Assignees
+                  Labels
                 </div>
 
                 <!-- Edit mode -->
-                <v-autocomplete v-if="isEditing"
-                                v-model="editAssigneeIds"
-                                :items="userOptions"
-                                item-title="username"
-                                item-value="userId"
-                                label="Assign users"
-                                placeholder="Select users..."
-                                variant="outlined"
-                                density="comfortable"
-                                multiple
-                                chips
-                                closable-chips
-                                hide-details />
+                <v-combobox
+                  v-if="isEditing"
+                  v-model="editLabels"
+                  label="Add labels"
+                  placeholder="Type a label and press Enter..."
+                  variant="outlined"
+                  density="comfortable"
+                  multiple
+                  chips
+                  closable-chips
+                  hide-details
+                  clearable
+                />
 
                 <!-- View mode -->
-                <template v-else>
+                <div v-else-if="task.taskDetails?.labels?.length"
+                     class="sidebar-labels">
+                  <v-chip
+                    v-for="label in task.taskDetails.labels"
+                    :key="label"
+                    size="small"
+                    color="primary"
+                    variant="tonal">
+                    {{ label }}
+                  </v-chip>
+                </div>
 
-                  <div v-if="task.assignments?.length"
-                       class="sidebar-assignees">
-
-                    <div v-for="assignment in task.assignments"
-                         :key="assignment.userId"
-                         class="sidebar-assignee">
-
-                      <v-avatar size="28"
-                                color="primary">
-                        {{ getInitials(assignment.user.username) }}
-                      </v-avatar>
-
-                      <span>
-                        {{ assignment.user.username }}
-                      </span>
-
-                    </div>
-
-                  </div>
-
-                  <span v-else
-                        class="empty-text">
-                    Unassigned
-                  </span>
-
-                </template>
-
+                <span v-else class="empty-text">
+                  No labels
+                </span>
               </div>
 
             </aside>
@@ -542,7 +527,6 @@
   import type { Task } from '@/models/Task'
   import type { TaskComment } from '@/models/TaskComment'
   import type { TaskAttachment } from '@/models/TaskAttachment'
-  import type { UserOption } from '@/models/UserOption'
 
   const route = useRoute()
   const router = useRouter()
@@ -564,7 +548,7 @@
   const editStatus = ref('')
   const editPriority = ref('')
   const editTaskType = ref('')
-  const editAssigneeIds = ref<number[]>([])
+  const editLabels = ref<string[]>([])
 
   const newComment = ref('')
   const replyingTo = ref<TaskComment | null>(null)
@@ -605,8 +589,6 @@
 
     return task.value.attachments.filter(attachment => !removedIds.has(attachment.attachmentId))
   })
-
-  const userOptions = ref<UserOption[]>([])
 
   const creatorName = computed(() => {
     return `User #${task.value?.createdById ?? ''}`
@@ -729,8 +711,8 @@
     editTaskType.value =
       task.value.taskDetails?.taskType ?? 'task'
 
-    editAssigneeIds.value =
-      task.value.assignments?.map(assignment => assignment.userId) ?? []
+    editLabels.value =
+      task.value.taskDetails?.labels ?? []
 
     selectedFiles.value = []
     attachmentsToRemove.value = []
@@ -757,8 +739,9 @@
     editTaskType.value =
       task.value.taskDetails?.taskType ?? 'task'
 
-    editAssigneeIds.value =
-      task.value.assignments?.map(assignment => assignment.userId) ?? []
+    editLabels.value = [
+      ...(task.value.taskDetails?.labels ?? [])
+    ]
 
     selectedFiles.value = []
     attachmentsToRemove.value = []
@@ -788,10 +771,16 @@
           taskDetails: {
             status: editStatus.value,
             priority: editPriority.value,
-            taskType: editTaskType.value
-          },
-
-          assigneeIds: editAssigneeIds.value
+            taskType: editTaskType.value,
+            labels: editLabels.value
+              .map(label => label.trim())
+              .filter((label, index, labels) =>
+                label.length > 0 &&
+                labels.findIndex(
+                  existing => existing.toLowerCase() === label.toLowerCase()
+                ) === index
+              )
+          }
         }
       )
 
@@ -960,7 +949,7 @@
         editStatus.value = task.value.taskDetails?.status ?? 'toDo'
         editPriority.value = task.value.taskDetails?.priority ?? 'low'
         editTaskType.value = task.value.taskDetails?.taskType ?? 'task'
-        editAssigneeIds.value = task.value.assignments?.map(assignment => assignment.userId) ?? []
+        editLabels.value = [...(task.value.taskDetails?.labels ?? [])]
       }
     } catch (error) {
       console.error('Failed to load task:', error)
@@ -1047,20 +1036,10 @@
     }
   }
 
-  async function loadUsers() {
-    const response = await axios.get<UserOption[]>(`${API_BASE_URL}/api/users`,
-      {
-        withCredentials: true
-      })
-
-    userOptions.value = response.data
-  }
-
   onMounted(async () => {
     try {
       await Promise.all([
-        loadTask(),
-        loadUsers()
+        loadTask()
       ])
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -1241,18 +1220,10 @@
     font-size: 13px;
   }
 
-  .sidebar-assignees {
+  .sidebar-labels {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     gap: 8px;
-  }
-
-  .sidebar-assignee {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    color: #c2c9dc;
-    font-size: 13px;
   }
 
   .loading-state,

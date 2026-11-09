@@ -66,6 +66,7 @@ export const useTaskStore = defineStore('tasks', {
         status?: string
         priority?: string
         taskType?: string
+        labels?: string[]
       }
     }) {
       this.loading = true
@@ -122,8 +123,8 @@ export const useTaskStore = defineStore('tasks', {
           status?: string
           priority?: string
           taskType?: string
+          labels?: string[]
         } | null
-        assigneeIds?: number[]
       }
     ) {
       this.loading = true

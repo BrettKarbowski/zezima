@@ -30,8 +30,6 @@ namespace Capstone2026.Server.Controllers
         public async Task<IActionResult> GetTask(int taskId)
         {
             var task = await _context.Tasks
-                .Include(t => t.Assignments)
-                    .ThenInclude(a => a.User)
                 .FirstOrDefaultAsync(t => t.TaskId == taskId);
 
             if (task == null)
@@ -54,17 +52,6 @@ namespace Capstone2026.Server.Controllers
                 createdAt = task.CreatedAt,
                 lastUpdatedAt = task.LastUpdatedAt,
                 isArchived = task.IsArchived,
-                assignments = task.Assignments.Select(a => new
-                {
-                    taskId = a.TaskId,
-                    userId = a.UserId,
-                    assignedAt = a.AssignedAt,
-                    user = new
-                    {
-                        userId = a.User.Id,
-                        username = a.User.UserName ?? string.Empty
-                    }
-                })
             });
         }
 
@@ -176,7 +163,6 @@ namespace Capstone2026.Server.Controllers
             }
 
             var task = await _context.Tasks
-                .Include(t => t.Assignments)
                 .FirstOrDefaultAsync(t => t.TaskId == taskId);
 
             if (task == null)
@@ -219,28 +205,6 @@ namespace Capstone2026.Server.Controllers
                 task.TaskDetails = JsonDocument.Parse(request.TaskDetails.Value.GetRawText());
             }
 
-            if (request.AssigneeIds != null)
-            {
-                var distinctUserIds = request.AssigneeIds.Distinct().ToList();
-
-                var validUserIds = await _context.Users
-                    .Where(u => distinctUserIds.Contains(u.Id))
-                    .Select(u => u.Id)
-                    .ToListAsync();
-
-                _context.TaskAssignments.RemoveRange(task.Assignments);
-
-                foreach (var userId in validUserIds)
-                {
-                    task.Assignments.Add(new TaskAssignment
-                    {
-                        TaskId = task.TaskId,
-                        UserId = userId,
-                        AssignedAt = DateTime.UtcNow
-                    });
-                }
-            }
-
             var now = DateTime.UtcNow;
 
             var revision = new
@@ -253,8 +217,7 @@ namespace Capstone2026.Server.Controllers
                     "title",
                     "description",
                     "boardId",
-                    "taskDetails",
-                    "assignments"
+                    "taskDetails"
                 }
             };
 
@@ -283,13 +246,6 @@ namespace Capstone2026.Server.Controllers
 
             await _context.SaveChangesAsync();
 
-            // Reload assignments
-            await _context.Entry(task)
-                .Collection(t => t.Assignments)
-                .Query()
-                .Include(a => a.User)
-                .LoadAsync();
-
             return Ok(new
             {
                 taskId = task.TaskId,
@@ -303,18 +259,6 @@ namespace Capstone2026.Server.Controllers
                 createdAt = task.CreatedAt,
                 lastUpdatedAt = task.LastUpdatedAt,
                 isArchived = task.IsArchived,
-                assignments = task.Assignments.Select(a => new
-                {
-                    taskId = a.TaskId,
-                    userId = a.UserId,
-                    assignedAt = a.AssignedAt,
-
-                    user = new
-                    {
-                        userId = a.User.Id,
-                        username = a.User.UserName ?? string.Empty
-                    }
-                })
             });
         }
 
@@ -384,7 +328,6 @@ namespace Capstone2026.Server.Controllers
         public async Task<IActionResult> DeleteTask(int taskId)
         {
             var task = await _context.Tasks
-                .Include(t => t.Assignments)
                 .FirstOrDefaultAsync(t => t.TaskId == taskId);
 
             if (task == null)
@@ -395,7 +338,6 @@ namespace Capstone2026.Server.Controllers
                 });
             }
 
-            _context.TaskAssignments.RemoveRange(task.Assignments);
             _context.Tasks.Remove(task);
 
             await _context.SaveChangesAsync();
@@ -537,8 +479,6 @@ namespace Capstone2026.Server.Controllers
             }
 
             var tasks = await query
-                .Include(t => t.Assignments)
-                    .ThenInclude(a => a.User)
                 .OrderBy(t => t.BacklogOrder)
                 .ThenBy(t => t.TaskId)
                 .ToListAsync();
@@ -560,14 +500,7 @@ namespace Capstone2026.Server.Controllers
                 comments = t.Comments,
                 createdAt = t.CreatedAt,
                 lastUpdatedAt = t.LastUpdatedAt,
-                isArchived = t.IsArchived,
-                assignments = t.Assignments.Select(a => new
-                {
-                    taskId = a.TaskId,
-                    userId = a.UserId,
-                    username = a.User != null ? a.User.UserName : string.Empty,
-                    assignedAt = a.AssignedAt
-                }).ToList()
+                isArchived = t.IsArchived
             });
 
             return Ok(result);

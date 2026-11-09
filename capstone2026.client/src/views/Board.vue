@@ -275,9 +275,9 @@
               ...task.taskDetails,
               status: newStatus,
               priority: task.taskDetails?.priority ?? 'low',
-              taskType: task.taskDetails?.taskType ?? 'task'
+              taskType: task.taskDetails?.taskType ?? 'task',
+              labels: task.taskDetails?.labels ?? []
             },
-            assigneeIds: task.assignments?.map(assignment => assignment.userId) ?? []
           })
 
           const storedTask = taskStore.tasks.find(item => item.taskId === task.taskId)
