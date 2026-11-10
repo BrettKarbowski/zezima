@@ -7,6 +7,7 @@ import Login from '../views/Login.vue';
 import Register from '../views/Register.vue';
 import TaskDetails from '../views/TaskDetails.vue';
 import Projects from '../views/Projects.vue';
+import ArchiveProjects from '../views/ArchivedProjects.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -46,6 +47,11 @@ const router = createRouter({
       path: '/tasks/:taskId',
       name: 'TaskDetails',
       component: TaskDetails
+    },
+    {
+      path: '/projects/archived',
+      name: 'ArchivedProjects',
+      component: ArchiveProjects
     },
   ]
 

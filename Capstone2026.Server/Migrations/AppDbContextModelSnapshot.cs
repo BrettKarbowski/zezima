@@ -148,6 +148,9 @@ namespace Capstone2026.Server.Migrations
                     b.Property<int>("BacklogId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("BacklogOrder")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("BoardId")
                         .HasColumnType("integer");
 
@@ -196,24 +199,6 @@ namespace Capstone2026.Server.Migrations
                     b.HasIndex("CreatedById");
 
                     b.ToTable("Tasks");
-                });
-
-            modelBuilder.Entity("Capstone2026.Server.Models.TaskAssignment", b =>
-                {
-                    b.Property<int>("TaskId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("AssignedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("TaskId", "UserId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("TaskAssignments");
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.User", b =>
@@ -484,25 +469,6 @@ namespace Capstone2026.Server.Migrations
                     b.Navigation("CreatedBy");
                 });
 
-            modelBuilder.Entity("Capstone2026.Server.Models.TaskAssignment", b =>
-                {
-                    b.HasOne("Capstone2026.Server.Models.Task", "Task")
-                        .WithMany("Assignments")
-                        .HasForeignKey("TaskId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Capstone2026.Server.Models.User", "User")
-                        .WithMany("TaskAssignments")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Task");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<int>", null)
@@ -573,18 +539,11 @@ namespace Capstone2026.Server.Migrations
                     b.Navigation("Members");
                 });
 
-            modelBuilder.Entity("Capstone2026.Server.Models.Task", b =>
-                {
-                    b.Navigation("Assignments");
-                });
-
             modelBuilder.Entity("Capstone2026.Server.Models.User", b =>
                 {
                     b.Navigation("CreatedTasks");
 
                     b.Navigation("ProjectMembers");
-
-                    b.Navigation("TaskAssignments");
                 });
 #pragma warning restore 612, 618
         }

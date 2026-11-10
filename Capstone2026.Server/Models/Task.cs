@@ -17,11 +17,11 @@ namespace Capstone2026.Server.Models
         public DateTime CreatedAt { get; set; }
         public DateTime LastUpdatedAt { get; set; }
         public bool IsArchived { get; set; }
+        public int BacklogOrder { get; set; }
 
         // Relationships
         public Backlog? Backlog { get; set; }
         public Board? Board { get; set; }
         public User? CreatedBy { get; set; }
-        public ICollection<TaskAssignment> Assignments { get; set; } = new List<TaskAssignment>();
     }
 }

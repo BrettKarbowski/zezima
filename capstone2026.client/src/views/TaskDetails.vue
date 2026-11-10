@@ -362,58 +362,43 @@
 
               </div>
 
-              <!-- Assignees -->
+              <!-- Labels -->
               <div class="sidebar-section">
-
                 <div class="sidebar-label">
-                  Assignees
+                  Labels
                 </div>
 
                 <!-- Edit mode -->
-                <v-autocomplete v-if="isEditing"
-                                v-model="editAssigneeIds"
-                                :items="userOptions"
-                                item-title="username"
-                                item-value="userId"
-                                label="Assign users"
-                                placeholder="Select users..."
-                                variant="outlined"
-                                density="comfortable"
-                                multiple
-                                chips
-                                closable-chips
-                                hide-details />
+                <v-combobox
+                  v-if="isEditing"
+                  v-model="editLabels"
+                  label="Add labels"
+                  placeholder="Type a label and press Enter..."
+                  variant="outlined"
+                  density="comfortable"
+                  multiple
+                  chips
+                  closable-chips
+                  hide-details
+                  clearable
+                />
 
                 <!-- View mode -->
-                <template v-else>
+                <div v-else-if="task.taskDetails?.labels?.length"
+                     class="sidebar-labels">
+                  <v-chip
+                    v-for="label in task.taskDetails.labels"
+                    :key="label"
+                    size="small"
+                    color="primary"
+                    variant="tonal">
+                    {{ label }}
+                  </v-chip>
+                </div>
 
-                  <div v-if="task.assignments?.length"
-                       class="sidebar-assignees">
-
-                    <div v-for="assignment in task.assignments"
-                         :key="assignment.userId"
-                         class="sidebar-assignee">
-
-                      <v-avatar size="28"
-                                color="primary">
-                        {{ getInitials(assignment.user.username) }}
-                      </v-avatar>
-
-                      <span>
-                        {{ assignment.user.username }}
-                      </span>
-
-                    </div>
-
-                  </div>
-
-                  <span v-else
-                        class="empty-text">
-                    Unassigned
-                  </span>
-
-                </template>
-
+                <span v-else class="empty-text">
+                  No labels
+                </span>
               </div>
 
             </aside>
@@ -536,10 +521,12 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useTaskStore } from '@/stores/taskStore'
   import axios from 'axios'
+  import 'vuetify/styles'
+  import '@mdi/font/css/materialdesignicons.css'
+  import { createVuetify } from 'vuetify'
   import type { Task } from '@/models/Task'
   import type { TaskComment } from '@/models/TaskComment'
   import type { TaskAttachment } from '@/models/TaskAttachment'
-  import type { UserOption } from '@/models/UserOption'
 
   const route = useRoute()
   const router = useRouter()
@@ -561,7 +548,7 @@
   const editStatus = ref('')
   const editPriority = ref('')
   const editTaskType = ref('')
-  const editAssigneeIds = ref<number[]>([])
+  const editLabels = ref<string[]>([])
 
   const newComment = ref('')
   const replyingTo = ref<TaskComment | null>(null)
@@ -583,9 +570,9 @@
   ]
 
   const taskTypeOptions = [
-    { label: 'Task', value: 'task' },
-    { label: 'Bug', value: 'bug' },
-    { label: 'Feature', value: 'feature' }
+    { label: 'Task', value: 'task', icon: 'mdi-checkbox-marked-outline' },
+    { label: 'Bug', value: 'bug', icon: 'mdi-bug' },
+    { label: 'Feature', value: 'feature', icon: 'mdi-lightbulb-outline' }
   ]
 
   // Attachments section
@@ -602,8 +589,6 @@
 
     return task.value.attachments.filter(attachment => !removedIds.has(attachment.attachmentId))
   })
-
-  const userOptions = ref<UserOption[]>([])
 
   const creatorName = computed(() => {
     return `User #${task.value?.createdById ?? ''}`
@@ -726,8 +711,8 @@
     editTaskType.value =
       task.value.taskDetails?.taskType ?? 'task'
 
-    editAssigneeIds.value =
-      task.value.assignments?.map(assignment => assignment.userId) ?? []
+    editLabels.value =
+      task.value.taskDetails?.labels ?? []
 
     selectedFiles.value = []
     attachmentsToRemove.value = []
@@ -754,8 +739,9 @@
     editTaskType.value =
       task.value.taskDetails?.taskType ?? 'task'
 
-    editAssigneeIds.value =
-      task.value.assignments?.map(assignment => assignment.userId) ?? []
+    editLabels.value = [
+      ...(task.value.taskDetails?.labels ?? [])
+    ]
 
     selectedFiles.value = []
     attachmentsToRemove.value = []
@@ -785,10 +771,16 @@
           taskDetails: {
             status: editStatus.value,
             priority: editPriority.value,
-            taskType: editTaskType.value
-          },
-
-          assigneeIds: editAssigneeIds.value
+            taskType: editTaskType.value,
+            labels: editLabels.value
+              .map(label => label.trim())
+              .filter((label, index, labels) =>
+                label.length > 0 &&
+                labels.findIndex(
+                  existing => existing.toLowerCase() === label.toLowerCase()
+                ) === index
+              )
+          }
         }
       )
 
@@ -957,7 +949,7 @@
         editStatus.value = task.value.taskDetails?.status ?? 'toDo'
         editPriority.value = task.value.taskDetails?.priority ?? 'low'
         editTaskType.value = task.value.taskDetails?.taskType ?? 'task'
-        editAssigneeIds.value = task.value.assignments?.map(assignment => assignment.userId) ?? []
+        editLabels.value = [...(task.value.taskDetails?.labels ?? [])]
       }
     } catch (error) {
       console.error('Failed to load task:', error)
@@ -1044,20 +1036,10 @@
     }
   }
 
-  async function loadUsers() {
-    const response = await axios.get<UserOption[]>(`${API_BASE_URL}/api/users`,
-      {
-        withCredentials: true
-      })
-
-    userOptions.value = response.data
-  }
-
   onMounted(async () => {
     try {
       await Promise.all([
-        loadTask(),
-        loadUsers()
+        loadTask()
       ])
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -1081,9 +1063,20 @@
     color: #eef1f8;
   }
 
-  .task-header {
-    background: #161c2c;
-    border-bottom: 1px solid #2e3856;
+  .task-section {
+    padding: 20px;
+    margin-bottom: 24px;
+    background: #1a2136;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  .task-heading {
+    background: #1a2136;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+    padding: 8px 12px;
   }
 
   .header-inner {
@@ -1111,7 +1104,7 @@
   }
 
   .task-heading {
-    margin-bottom: 18px;
+    margin-bottom: 10px;
   }
 
   .task-number {
@@ -1149,7 +1142,9 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 14px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #2e3856;
   }
 
     .section-heading h2 {
@@ -1163,6 +1158,7 @@
     color: #c2c9dc;
     font-size: 14px;
     line-height: 1.7;
+    min-height: 60px;
   }
 
     .description-content p {
@@ -1177,15 +1173,27 @@
   .task-sidebar {
     position: sticky;
     top: 24px;
-    background: #161c2c;
+    width: 100%;
+    box-sizing: border-box;
+    background: #1a2136;
     border: 1px solid #2e3856;
     border-radius: 8px;
     padding: 18px;
   }
 
   .sidebar-section {
+    width: 100%;
+    min-width: 0;
     padding: 16px 0;
     border-bottom: 1px solid #2e3856;
+  }
+
+  .sidebar-section :deep(.v-input) {
+      width: 100%;
+  }
+  .sidebar-section :deep(.v-field) {
+      width: 100%;
+      box-sizing: border-box;
   }
 
     .sidebar-section:first-child {
@@ -1212,18 +1220,10 @@
     font-size: 13px;
   }
 
-  .sidebar-assignees {
+  .sidebar-labels {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     gap: 8px;
-  }
-
-  .sidebar-assignee {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    color: #c2c9dc;
-    font-size: 13px;
   }
 
   .loading-state,
@@ -1257,6 +1257,7 @@
     background: #161c2c;
     border: 1px solid #2e3856;
     border-radius: 8px;
+    box-sizing: border-box;
   }
 
   .comment-reply {
@@ -1270,10 +1271,15 @@
     gap: 10px;
   }
 
+  .comment-header :deep(.v-avatar) {
+      flex-shrink: 0;
+  }
+
   .comment-author {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
   }
 
     .comment-author strong {
@@ -1292,10 +1298,13 @@
     font-size: 14px;
     line-height: 1.6;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .comment-editor {
-    margin-top: 20px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #2e3856;
   }
 
   .comment-actions {
@@ -1318,6 +1327,140 @@
 
   .comments-empty {
     margin-bottom: 16px;
+  }
+
+  /* Attachments */
+  .attachments-list {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    min-width: 0;
+    background: #161c2c;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  .attachment-item {
+    padding: 12px 14px;
+    background: #101525;
+    border: 1px solid #2e3856;
+    border-radius: 8px;
+  }
+
+  .attachment-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    background: #202941;
+    border-radius: 6px;
+    color: #8b7cf6;
+  }
+
+  .attachment-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .attachment-name {
+    color: #eef1f8;
+    font-size: 13px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .attachment-meta {
+    color: #697493;
+    font-size: 11px;
+  }
+
+  .attachment-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 4px;
+  }
+
+  .no-attachments {
+    padding: 24px;
+    text-align: center;
+    color: #697493;
+    background: #161c2c;
+    border: 1px dashed #2e3856;
+    border-radius: 8px;
+  }
+
+  .new-attachments {
+    margin-top: 20px;
+  }
+
+  .selected-files {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .selected-file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    background: #1a2136;
+    border: 1px solid #2e3856;
+    border-radius: 6px;
+  }
+
+  .selected-file-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+    color: #c2c9dc;
+    font-size: 13px;
+  }
+
+    .selected-file-info span:first-of-type {
+      overflow-wrap: anywhere;
+    }
+
+    .selected-file-info .file-size {
+      flex-shrink: 0;
+      color: #697493;
+      font-size: 11px;
+    }
+
+  .pending-removals {
+    margin-top: 18px;
+    padding: 14px;
+    background: #251c2c;
+    border: 1px solid #55334b;
+    border-radius: 8px;
+  }
+
+    .pending-removals h3 {
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #e6a3b8;
+    }
+
+  .pending-removal-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    color: #c2c9dc;
+    font-size: 13px;
   }
 
   @media (max-width: 960px) {
@@ -1356,18 +1499,45 @@
     }
   }
 
+  /* General Vuetify field styling */
+  .task-page :deep(.v-field) {
+    width: 100%;
+  }
+
+  /* Text field and select input alignment */
+  .task-page :deep(.v-field__input) {
+    min-height: 44px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: 14px;
+    padding-right: 14px;
+    align-items: center;
+  }
+
+  /* Textarea alignment */
   .task-page :deep(.v-textarea .v-field__input) {
-    padding-top: 16px;
-    padding-bottom: 12px;
-    line-height: 1.6;
     align-items: flex-start;
+    padding: 12px 14px;
+    line-height: 1.6;
   }
 
-  .task-page :deep(.v-textarea .v-field__field) {
-    padding-top: 4px;
+  /* Actual textarea element */
+  .task-page :deep(.v-textarea textarea) {
+    padding-left: 14px;
+    align-self: flex-start;
+    min-height: 120px;
+    line-height: 1.6;
   }
 
-  .task-page :deep(.v-textarea .v-label) {
+  /* Field labels */
+  .task-page :deep(.v-field-label) {
+    padding-left: 8px;
     line-height: 1.4;
+  }
+
+  /* Ensure fields don't overflow their containers */
+  .task-page :deep(.v-input) {
+    width: 100%;
+    min-width: 0;
   }
 </style>
