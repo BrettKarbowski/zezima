@@ -1,3 +1,4 @@
+using Azure.Storage.Blobs;
 using Azure.Identity;
 using Microsoft.Azure.PostgreSQL.Auth;
 using Npgsql;
@@ -115,7 +116,21 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
+// Azure Blob Storage
+var blobServiceUri = builder.Configuration["Storage:Azure:ServiceUri"];
+
+if (string.IsNullOrWhiteSpace(blobServiceUri))
+{
+    throw new InvalidOperationException("Azure Blob Storage ServiceUri is not configured.");
+}
+
+builder.Services.AddSingleton(sp => 
+    new BlobServiceClient(
+        new Uri(blobServiceUri), 
+        new DefaultAzureCredential()));
+
+// Register Azure as the file storage implementation
+builder.Services.AddSingleton<IFileStorage, AzureBlobFileStorage>();
 
 var app = builder.Build();
 
