@@ -2,7 +2,6 @@
   <section class="projects-page">
     <div class="page-heading">
       <div>
-        <p class="eyebrow">WORKSPACE</p>
         <h1>Archived Projects</h1>
         <p class="subtitle">Manage your archived projects here.</p>
       </div>
