@@ -155,8 +155,13 @@
                      :key="attachment.attachmentId"
                      class="attachment-item">
 
-                  <div class="attachment-icon">
-                    <v-icon>
+                  <div class="attachment-thumbnail">
+                    <img v-if="attachmentPreviews[attachment.attachmentId]"
+                         :src="attachmentPreviews[attachment.attachmentId]"
+                         :alt="attachment.fileName" />
+
+                    <v-icon v-else
+                            size="32">
                       {{ getAttachmentIcon(attachment.contentType) }}
                     </v-icon>
                   </div>
@@ -555,6 +560,7 @@
 
   const selectedFiles = ref<File[]>([])
   const attachmentsToRemove = ref<TaskAttachment[]>([])
+  const attachmentPreviews = ref<Record<string, string>>({})
 
   const statusOptions = [
     { label: 'To Do', value: 'toDo' },
@@ -810,6 +816,8 @@
 
         task.value!.attachments ??= []
         task.value!.attachments.push(response.data)
+
+        await loadAttachmentPreview(response.data)
       }
 
       for (const attachment of attachmentsToRemove.value) {
@@ -920,6 +928,49 @@
     } else {
       return `${(size / (1024 ** 3)).toFixed(1)} GB`
     }
+  }
+
+  // Attachment Thumbnail functions
+  function isImageAttachment(contentType: string) {
+    return contentType.startsWith('image/')
+  }
+
+  async function loadAttachmentPreview(attachment: TaskAttachment) {
+    if (!isImageAttachment(attachment.contentType)) {
+      return
+    }
+
+    try {
+      const response = await axios.get(
+        `${API_BASE_URL}/api/tasks/${task.value!.taskId}/attachments/${attachment.attachmentId}`,
+        {
+          responseType: 'blob',
+          withCredentials: true
+        }
+      )
+
+      const reader = new FileReader()
+
+      reader.onload = () => {
+        attachmentPreviews.value[attachment.attachmentId] = reader.result as string
+      }
+
+      reader.readAsDataURL(response.data)
+    } catch (error){
+      console.error('Failed to load attachment preview:', error)
+    }
+  }
+
+  async function loadAttachmentPreviews() {
+    if (!task.value?.attachments){
+      return
+    }
+
+    await Promise.all(
+      task.value.attachments.map(attachment =>
+        loadAttachmentPreview(attachment)
+      )
+    )
   }
 
   function formatDate(date: string) {
@@ -1058,9 +1109,9 @@
 
   onMounted(async () => {
     try {
-      await Promise.all([
-        loadTask()
-      ])
+      await loadTask()
+      await loadAttachmentPreviews()
+
     } catch (error) {
       if (axios.isAxiosError(error)) {
         console.error('API request failed:', {
@@ -1077,6 +1128,23 @@
 </script>
 
 <style scoped>
+  .attachment-thumbnail {
+      width: 64px;
+      height: 64px;
+      min-width: 64px;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #232b45;
+  }
+  .attachment-thumbnail img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+  }
+
   .task-page {
     min-height: 100vh;
     background: #101525;
