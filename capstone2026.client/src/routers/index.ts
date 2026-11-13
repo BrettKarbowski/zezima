@@ -8,6 +8,8 @@ import Register from '../views/Register.vue';
 import TaskDetails from '../views/TaskDetails.vue';
 import Projects from '../views/Projects.vue';
 import ArchiveProjects from '../views/ArchivedProjects.vue';
+import ForgotPassword from '../views/ForgotPassword.vue';
+import ResetPassword from '../views/ResetPassword.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -52,6 +54,16 @@ const router = createRouter({
       path: '/projects/archived',
       name: 'ArchivedProjects',
       component: ArchiveProjects
+    },
+    {
+      path: '/forgot-password',
+      name: 'ForgotPassword',
+      component: ForgotPassword
+    },
+    {
+      path: '/reset-password',
+      name: 'ResetPassword',
+      component: ResetPassword
     },
   ]
 

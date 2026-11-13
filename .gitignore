@@ -364,3 +364,7 @@ FodyWeavers.xsd
 
 # Local task attachment storage (uploaded files)
 attachment_storage/
+
+# Environment files
+.env
+.env.*

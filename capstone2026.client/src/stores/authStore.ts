@@ -33,7 +33,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-
   async function register(username: string, email: string, password: string): Promise<boolean> {
     loading.value = true
     try {
@@ -85,5 +84,65 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, loading, login, register, logout, fetchCurrentUser }
+  async function forgotPassword(email: string): Promise<boolean> {
+    loading.value = true
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      })
+
+      return response.ok
+    } catch {
+      console.error('Forgot password request failed.')
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function resetPassword(email: string, token: string, newPassword: string): Promise<{ success: boolean; message?: string }>
+  {
+    loading.value = true
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, token, newPassword })
+      })
+
+      const data = await response.json().catch(() => ({})) as {
+        message?: string
+        errors?: string[]
+      }
+
+      if (!response.ok) {
+        return {
+          success: false,
+          message: data.errors?.join(' ') ??
+            data.message ??
+            'Unable to reset your password.'
+        }
+      }
+
+      return {
+        success: true,
+        message: data.message
+      }
+    } catch {
+      console.error('Password reset request failed.')
+
+      return {
+        success: false,
+        message: 'Unable to connect to the server. Please try again.'
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  return { user, loading, login, register, logout, fetchCurrentUser, forgotPassword, resetPassword }
 })
