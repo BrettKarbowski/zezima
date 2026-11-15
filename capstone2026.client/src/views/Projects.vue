@@ -2,7 +2,6 @@
 	<section class="projects-page">
 		<div class="page-heading">
 			<div>
-				<p class="eyebrow">WORKSPACE</p>
 				<h1>Projects</h1>
 				<p class="subtitle">Choose a project to open its board and backlog.</p>
 			</div>
