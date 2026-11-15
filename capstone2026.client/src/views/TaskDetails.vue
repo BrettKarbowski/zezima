@@ -583,6 +583,8 @@
       return []
     }
 
+    console.log('Task attachments:', task.value.attachments)
+
     const removedIds = new Set(
       attachmentsToRemove.value.map(attachment => attachment.attachmentId)
     )
@@ -796,14 +798,27 @@
 
         formData.append('file', file)
 
-        const response = await axios.post<TaskAttachment>(`${API_BASE_URL}/api/tasks/${task.value!.taskId}/attachments`, formData)
+        const response = await axios.post<TaskAttachment>(
+          `${API_BASE_URL}/api/tasks/${task.value!.taskId}/attachments`,
+          formData,
+          {
+            withCredentials: true
+          }
+        )
+
+        console.log('Upload response:', response.data)
 
         task.value!.attachments ??= []
         task.value!.attachments.push(response.data)
       }
 
       for (const attachment of attachmentsToRemove.value) {
-        const response = await axios.delete<TaskAttachment[]>(`${API_BASE_URL}/api/tasks/${task.value!.taskId}/attachments/${attachment.attachmentId}`)
+        const response = await axios.delete<TaskAttachment[]>(
+          `${API_BASE_URL}/api/tasks/${task.value!.taskId}/attachments/${attachment.attachmentId}`,
+          {
+            withCredentials: true
+          }
+        )
 
         task.value!.attachments = response.data
       }
@@ -842,10 +857,13 @@
   }
 
   async function downloadAttachment(attachment: TaskAttachment) {
+    console.log('Download function received:', attachment)
+    console.log('Attachment ID:', attachment?.attachmentId)
+
     if (task.value) {
       try {
         const response = await axios.get(
-          `${API_BASE_URL}/api/tasks/${task.value.taskId}/attachments/${attachment.attachmentId}`,
+          `${API_BASE_URL}/api/tasks/${task.value!.taskId}/attachments/${attachment.attachmentId}`,
           {
             responseType: 'blob',
             withCredentials: true
@@ -941,6 +959,8 @@
       }
 
       task.value = await taskStore.fetchTask(taskId)
+
+      console.log('Attachments immediately after fetch:', task.value?.attachments)
 
       if (task.value) {
         editTitle.value = task.value.title
