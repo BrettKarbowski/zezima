@@ -8,6 +8,8 @@ import Register from '../views/Register.vue';
 import TaskDetails from '../views/TaskDetails.vue';
 import Projects from '../views/Projects.vue';
 import ArchiveProjects from '../views/ArchivedProjects.vue';
+import ForgotPassword from '../views/ForgotPassword.vue';
+import ResetPassword from '../views/ResetPassword.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -16,45 +18,68 @@ const router = createRouter({
     {
       path: '/',
       name: 'Home',
-      component: Home
+      component: Home,
+      meta: { title: 'Zezima - Home' }
     },
     {
       path: '/projects',
       name: 'Projects',
-      component: Projects
+      component: Projects,
+      meta: { title: 'Zezima - Projects' }
     },
     {
       path: '/projects/:projectId',
       name: 'Board',
-      component: Board
+      component: Board,
+      meta: { title: 'Zezima - Board' }
     },
     {
       path: '/projects/:projectId/backlog',
       name: 'Backlog',
-      component: Backlog
+      component: Backlog,
+      meta: { title: 'Zezima - Backlog' }
     },
     {
       path: '/login',
       name: 'Login',
-      component: Login
+      component: Login,
+      meta: { title: 'Zezima - Login' }
     },
     {
       path: '/register',
       name: 'Register',
-      component: Register
+      component: Register,
+      meta: { title: 'Zezima - Register' }
     },
     {
       path: '/tasks/:taskId',
       name: 'TaskDetails',
-      component: TaskDetails
+      component: TaskDetails,
+      meta: { title: 'Zezima - Details' }
     },
     {
       path: '/projects/archived',
       name: 'ArchivedProjects',
-      component: ArchiveProjects
+      component: ArchiveProjects,
+      meta: { title: 'Zezima - Archived' }
+    },
+    {
+      path: '/forgot-password',
+      name: 'ForgotPassword',
+      component: ForgotPassword
+    },
+    {
+      path: '/reset-password',
+      name: 'ResetPassword',
+      component: ResetPassword
     },
   ]
 
+});
+
+router.beforeEach((to, from, next) => {
+  document.title = to.meta.title as string || 'Zezima'
+  next()
 });
 
 export default router;

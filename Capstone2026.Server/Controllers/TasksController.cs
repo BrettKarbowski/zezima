@@ -47,7 +47,7 @@ namespace Capstone2026.Server.Controllers
                 description = task.Description,
                 taskDetails = task.TaskDetails,
                 revisionHistory = task.RevisionHistory,
-                attachments = task.Attachments,
+                attachments = ReadAttachmentMetadata(task).Select(a => ToAttachmentResponse(task.TaskId, a)).ToList(),
                 comments = task.Comments,
                 createdAt = task.CreatedAt,
                 lastUpdatedAt = task.LastUpdatedAt,
@@ -256,6 +256,9 @@ namespace Capstone2026.Server.Controllers
                 description = task.Description,
                 taskDetails = task.TaskDetails,
                 revisionHistory = task.RevisionHistory,
+                attachments = ReadAttachmentMetadata(task)
+                    .Select(a => ToAttachmentResponse(task.TaskId, a))
+                    .ToList(),
                 createdAt = task.CreatedAt,
                 lastUpdatedAt = task.LastUpdatedAt,
                 isArchived = task.IsArchived,
