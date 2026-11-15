@@ -327,6 +327,7 @@
     try {
       const response = await axios.post(
         `${API_BASE_URL}/api/projects/${projectId.value}/boards/${sprintId}/end`,
+        {},
         { withCredentials: true }
       )
 
