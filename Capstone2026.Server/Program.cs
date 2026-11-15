@@ -47,6 +47,9 @@ var dataSource = dataSourceBuilder.Build();
 
 builder.Services.AddSingleton(dataSource);
 
+// Register Gmail SMTP email service
+builder.Services.AddScoped<IEmailService, GmailEmailService>();
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(dataSource));
 
@@ -65,6 +68,13 @@ builder.Services.AddIdentity<User, IdentityRole<int>>(options =>
 })
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
+
+// Configure identity reset token expiration for password reset emails
+builder.Services.Configure<DataProtectionTokenProviderOptions>(
+    options =>
+    {
+        options.TokenLifespan = TimeSpan.FromHours(1);
+    });
 
 builder.Services.ConfigureApplicationCookie(options =>
 {

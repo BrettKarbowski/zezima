@@ -22,6 +22,12 @@
                  autocomplete="current-password"
                  placeholder="Enter your password"
                  required />
+
+        <div class="forgot-password-link">
+          <RouterLink to="/forgot-password">
+            Forgot password?
+          </RouterLink>
+        </div>
         
         <p v-if="errorMessage" class="error-message">
           {{ errorMessage }}
@@ -70,3 +76,21 @@
     await router.push('/projects')
   }
 </script>
+
+<style scoped>
+  .forgot-password-link {
+    text-align: right;
+    margin-top: 8px;
+    margin-bottom: 12px;
+  }
+
+  .forgot-password-link a {
+    color: #1976d2;
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+
+  .forgot-password-link a:hover {
+    text-decoration: underline;
+  }
+</style>

@@ -1,7 +1,10 @@
 ﻿using Capstone2026.Server.Models;
+using Capstone2026.Server.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace Capstone2026.Server.Controllers
 {
@@ -11,16 +14,22 @@ namespace Capstone2026.Server.Controllers
     {
         private readonly UserManager<User> _userManager;
         private readonly SignInManager<User> _signInManager;
+        private readonly IEmailService _emailService;
+        private readonly IConfiguration _configuration;
+        private readonly ILogger<AuthController> _logger;
 
         /// <summary>
         /// Initializes the authentication controller with the ASP.NET Identity services needed to manage users and sign-ins.
         /// </summary>
         /// <param name="userManager">Provides user creation, lookup, and validation support.</param>
         /// <param name="signInManager">Provides sign-in and sign-out operations for application users.</param>
-        public AuthController(UserManager<User> userManager, SignInManager<User> signInManager)
+        public AuthController(UserManager<User> userManager, SignInManager<User> signInManager, IEmailService emailService, IConfiguration configuration, ILogger<AuthController> logger)
         {
             _userManager = userManager;
             _signInManager = signInManager;
+            _emailService = emailService;
+            _configuration = configuration;
+            _logger = logger;
         }
 
         /// <summary>
@@ -139,9 +148,114 @@ namespace Capstone2026.Server.Controllers
                 email = user.Email
             });
         }
+
+        /// <summary>
+        /// Requests a password reset email. The response does not reveal
+        /// whether an account exists for the supplied email address.
+        /// </summary>
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request)
+        {
+            const string confirmationMessage =
+                "If an account exists for that email address, a password reset link has been sent.";
+
+            var user = await _userManager.FindByEmailAsync(request.Email);
+
+            if (user == null)
+            {
+                return Ok(new { message = confirmationMessage });
+            }
+
+            try
+            {
+                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+
+                var frontendUrl = _configuration["FrontendUrl"]
+                    ?? "http://localhost:3000";
+
+                var resetUrl =
+                    $"{frontendUrl.TrimEnd('/')}/reset-password" +
+                    $"?email={Uri.EscapeDataString(request.Email)}" +
+                    $"&token={Uri.EscapeDataString(token)}";
+
+                _logger.LogInformation("Attempting to send password reset email.");
+
+                await _emailService.SendPasswordResetEmailAsync(
+                    request.Email,
+                    resetUrl);
+
+                _logger.LogInformation("Password reset email sent successfully.");
+            }
+            catch (Exception ex)
+            {
+                // Do not log the exception or reset URL/token.
+                _logger.LogError(
+                    ex,
+                    "Password reset email processing failed.");
+            }
+
+            return Ok(new { message = confirmationMessage });
+        }
+
+        /// <summary>
+        /// Resets a user's password using an ASP.NET Identity reset token.
+        /// </summary>
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword(ResetPasswordRequest request)
+        {
+            var user = await _userManager.FindByEmailAsync(request.Email);
+
+            if (user == null)
+            {
+                return BadRequest(new
+                {
+                    message = "This password reset link is invalid or has expired. Please request a new one."
+                });
+            }
+
+            var result = await _userManager.ResetPasswordAsync(
+                user,
+                request.Token,
+                request.NewPassword);
+
+            if (!result.Succeeded)
+            {
+                // Return password-rule errors so the user can correct their
+                // password, but never expose token-validation details.
+                var passwordErrors = result.Errors
+                    .Where(error =>
+                        error.Code.StartsWith(
+                            "Password",
+                            StringComparison.Ordinal))
+                    .Select(error => error.Description)
+                    .ToArray();
+
+                if (passwordErrors.Length > 0)
+                {
+                    return BadRequest(new
+                    {
+                        errors = passwordErrors
+                    });
+                }
+
+                return BadRequest(new
+                {
+                    message = "This password reset link is invalid or has expired. Please request a new one."
+                });
+            }
+
+            return Ok(new
+            {
+                message = "Your password has been reset successfully."
+            });
+        }
     }
 }
 
 public record RegisterRequest(string Username, string Email, string Password);
 
 public record LoginRequest(string Username, string Password);
+
+public record ForgotPasswordRequest([Required, EmailAddress] string Email);
+
+public record ResetPasswordRequest([Required, EmailAddress] string Email, [Required] string Token, [Required] string NewPassword);
