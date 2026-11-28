@@ -1,8 +1,5 @@
 <template>
-  <ProjectViewNav
-                  :boards="projectBoards"
-                  @start-sprint="isSprintDialogVisible = true"
-  />
+  <ProjectViewNav :boards="projectBoards" />
 
   <main class="backlog">
     <section class="task-list">
