@@ -32,23 +32,58 @@
           <div class="date-fields">
             <div class="form-field">
               <label for="sprint-start">Start date</label>
-              <v-text-field id="sprint-start"
-                            v-model="startDate"
-                            type="date"
-                            variant="outlined"
-                            density="comfortable"
-                            hide-details="auto" />
+              <v-text-field
+                id="sprint-start"
+                v-model="startDate"
+                type="date"
+                variant="outlined"
+                density="comfortable"
+                hide-details="auto"
+              />
             </div>
 
             <div class="form-field">
               <label for="sprint-end">End date</label>
-              <v-text-field id="sprint-end"
-                            v-model="endDate"
-                            type="date"
-                            :min="startDate || undefined"
-                            variant="outlined"
-                            density="comfortable"
-                            hide-details="auto" />
+
+              <template v-if="!useSpecificEndDate">
+                <v-select
+                  v-model="sprintWeeks"
+                  :items="weekOptions"
+                  item-title="title"
+                  item-value="value"
+                  variant="outlined"
+                  density="comfortable"
+                  hide-details="auto"
+                />
+
+                <button
+                  type="button"
+                  class="date-toggle"
+                  @click="useSpecificEndDate = true"
+                >
+                  Select a specific date instead
+                </button>
+              </template>
+
+              <template v-else>
+                <v-text-field
+                  id="sprint-end"
+                  v-model="endDate"
+                  type="date"
+                  :min="startDate || undefined"
+                  variant="outlined"
+                  density="comfortable"
+                  hide-details="auto"
+                />
+
+                <button
+                  type="button"
+                  class="date-toggle"
+                  @click="switchToWeekPicker"
+                >
+                  Use week picker instead
+                </button>
+              </template>
             </div>
           </div>
 
@@ -86,7 +121,6 @@
   </v-dialog>
 </template>
 
-
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { type SprintConfiguration } from '@/models/SprintConfiguration.ts'
@@ -105,6 +139,15 @@ const sprintName = ref('')
 const startDate = ref('')
 const endDate = ref('')
 const sprintGoal = ref('')
+
+const sprintWeeks = ref(1)
+const useSpecificEndDate = ref(false)
+
+const weekOptions = [
+  { title: '1 week', value: 1 },
+  { title: '2 weeks', value: 2 },
+  { title: '3 weeks', value: 3 }
+]
 
 const dateError = computed(() => {
   if (startDate.value && endDate.value && endDate.value < startDate.value) {
@@ -215,6 +258,19 @@ function submitSprint() {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
+
+  .date-toggle {
+    align-self: flex-start;
+    padding: 0;
+    color: #a99fff;
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+    .date-toggle:hover {
+      color: #c5bdff;
+    }
 
   .validation-error {
     margin: -10px 0 0;
