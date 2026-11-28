@@ -238,8 +238,18 @@
 </script>
 
 <style scoped>
-  .task-list {
+  .backlog {
     width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 28px 32px;
+  }
+
+  .task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
   }
 
   .backlog-header {
