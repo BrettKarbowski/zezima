@@ -226,6 +226,8 @@ namespace Capstone2026.Server.Controllers
                         status, "done",
                         StringComparison.OrdinalIgnoreCase))
                 {
+                    task.IsArchived = true;
+                    task.LastUpdatedAt = now;
                     continue;
                 }
 

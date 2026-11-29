@@ -461,7 +461,7 @@ namespace Capstone2026.Server.Controllers
             }
             
             // Query for a board on the project
-            var query = _context.Tasks.Where(t => t.BacklogId == project.Backlog.BacklogId);
+            var query = _context.Tasks.Where(t => t.BacklogId == project.Backlog.BacklogId && !t.IsArchived);
 
             if (boardId.HasValue)
             {
@@ -500,6 +500,87 @@ namespace Capstone2026.Server.Controllers
                 attachments = ReadAttachmentMetadata(t)
                         .Select(a => ToAttachmentResponse(t.TaskId, a))
                         .ToList(),
+                comments = t.Comments,
+                createdAt = t.CreatedAt,
+                lastUpdatedAt = t.LastUpdatedAt,
+                isArchived = t.IsArchived
+            });
+
+            return Ok(result);
+        }
+
+        // GET: /api/projects/{projectId}/tasks/archived
+        [HttpGet("/api/projects/{projectId}/tasks/archived")]
+        public async Task<IActionResult> GetProjectArchivedTasks(int projectId, [FromQuery] int? boardId)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            var projectMember = await _context.ProjectMembers
+                .AnyAsync(pm => 
+                    pm.ProjectId == projectId && 
+                    pm.UserId == user.Id);
+
+            if (!projectMember)
+            {
+                return Forbid();
+            }
+
+            var project = await _context.Projects
+                .Include(p => p.Backlog)
+                .FirstOrDefaultAsync(p => p.ProjectId == projectId);
+
+            if (project == null)
+            {
+                return NotFound("Project not found.");
+            }
+
+            if (project.Backlog == null)
+            {
+                return BadRequest("Project does not have a backlog.");
+            }
+
+            var query = _context.Tasks.Where(t => t.BacklogId == project.Backlog.BacklogId && t.IsArchived);
+
+            if (boardId.HasValue)
+            {
+                var boardExists = await _context.Boards
+                    .AnyAsync(b => 
+                        b.BoardId == boardId.Value && 
+                        b.ProjectId == projectId);
+
+                if (!boardExists)
+                {
+                    return NotFound(new
+                    {
+                        message = "Board not found in this project."
+                    });
+                }
+
+                query = query.Where(t => t.BoardId == boardId.Value);
+            }
+
+            var tasks = await query
+                .OrderBy(t => t.BacklogOrder)
+                .ThenBy(t => t.TaskId)
+                .ToListAsync();
+
+            var result = tasks.Select(t => new
+            {
+                taskId = t.TaskId,
+                backlogId = t.BacklogId,
+                boardId = t.BoardId,
+                createdById = t.CreatedById,
+                title = t.Title,
+                description = t.Description,
+                taskDetails = t.TaskDetails,
+                backlogOrder = t.BacklogOrder,
+                revisionHistory = t.RevisionHistory,
+                attachments = ReadAttachmentMetadata(t).Select(a => ToAttachmentResponse(t.TaskId, a)).ToList(),
                 comments = t.Comments,
                 createdAt = t.CreatedAt,
                 lastUpdatedAt = t.LastUpdatedAt,
