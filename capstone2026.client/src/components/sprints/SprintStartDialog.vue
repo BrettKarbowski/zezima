@@ -150,18 +150,61 @@ const weekOptions = [
 ]
 
 const dateError = computed(() => {
-  if (startDate.value && endDate.value && endDate.value < startDate.value) {
+  if (!startDate.value) {
+    return 'Please select a start date.'
+  }
+
+  if (!endDate.value) {
+    return 'Please select an end date.'
+  }
+
+  if (endDate.value < startDate.value) {
     return 'The end date must be on or after the start date.'
   }
 
   return ''
 })
 
+function formatDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
+function calculateEndDate() {
+  if (!startDate.value) {
+    endDate.value = ''
+    return
+  }
+
+  const parts = startDate.value.split('-')
+
+  const year = Number(parts[0])
+  const month = Number(parts[1])
+  const day = Number(parts[2])
+
+  const date = new Date(year, month - 1, day)
+
+  date.setDate(date.getDate() + sprintWeeks.value * 7)
+
+  endDate.value = formatDate(date)
+}
+
 function resetForm() {
   sprintName.value = ''
-  startDate.value = ''
-  endDate.value = ''
+  startDate.value = formatDate(new Date())
+  sprintWeeks.value = 1
+  useSpecificEndDate.value = false
   sprintGoal.value = ''
+
+  calculateEndDate()
+}
+
+function switchToWeekPicker() {
+  useSpecificEndDate.value = false
+  calculateEndDate()
 }
 
 watch(
@@ -170,6 +213,12 @@ watch(
     if (isOpen) resetForm()
   }
 )
+
+watch([startDate, sprintWeeks], () => {
+  if (!useSpecificEndDate.value) {
+    calculateEndDate()
+  }
+})
 
 function closeDialog() {
   emit('update:modelValue', false)
@@ -182,8 +231,8 @@ function submitSprint() {
 
   emit('start', {
     name: sprintName.value.trim(),
-    startDate: startDate.value || null,
-    endDate: endDate.value || null,
+    startDate: startDate.value,
+    endDate: endDate.value,
     goal: sprintGoal.value.trim()
   })
 
@@ -260,8 +309,13 @@ function submitSprint() {
   }
 
   .date-toggle {
+    appearance: none;
+    background: transparent;
+    border: none;
+    box-shadow: none;
     align-self: flex-start;
     padding: 0;
+    margin-top: 4px;
     color: #a99fff;
     font-size: 12px;
     text-decoration: underline;
@@ -269,7 +323,14 @@ function submitSprint() {
   }
 
     .date-toggle:hover {
+      background: transparent;
       color: #c5bdff;
+    }
+
+    .date-toggle:focus-visible {
+      outline: 2px solid #a99fff;
+      outline-offset: 3px;
+      border-radius: 2px;
     }
 
   .validation-error {
