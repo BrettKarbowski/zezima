@@ -4,142 +4,267 @@
 
   <main class="backlog">
     <section class="task-list">
+
+      <!--
       <section class="backlog-header">
         <div>
           <p>
             {{ taskStore.tasks.length }}
-            {{ taskStore.tasks.length === 1 ? 'task' : 'tasks' }}
+            {{ taskStore.tasks.length === 1 ? 'Task' : 'Tasks' }}
           </p>
         </div>
-      </section>
+      </section> -->
 
-      <AddTaskForm @save="addNewTask" />
+      <!-- Active Sprint Tasks -->
+      <section class="task-group">
 
-      <draggable v-if="taskStore.tasks.length > 0"
-                 v-model="backlogTasks"
-                 item-key="taskId"
-                 :animation="200"
-                 ghost-class="task-ghost"
-                 chosen-class="task-chosen"
-                 class="backlog-task-list"
-                 @change="handleBacklogChange">
+        <div class="backlog-header">
+          <div>
+            <h2>Active Sprint</h2>
+            <p>
+              {{ sprintTasks.length }}
+              {{ sprintTasks.length === 1 ? 'Task' : 'Tasks' }}
+            </p>
+          </div>
+        </div>
 
-        <template #item="{ element: task }">
-          <div class="backlog-item"
-               @click="openTask(task.taskId)"
-               tabindex="0"
-               @keydown.enter="openTask(task.taskId)">
+        <draggable v-model="sprintTasks"
+                   item-key="taskId"
+                   :animation="200"
+                   ghost-class="task-ghost"
+                   chosen-class="task-chosen"
+                   class="backlog-task-list"
+                   @change="handleBacklogChange">
 
-            <!-- Task type icon -->
-            <div class="task-type">
-              <v-tooltip v-if="task.taskDetails?.taskType"
-                         :text="formatTaskType(task.taskDetails.taskType)">
-                <template #activator="{ props }">
-                  <v-icon v-bind="props"
-                          :icon="getTaskTypeIcon(task.taskDetails.taskType)"
-                          :class="getTaskTypeClass(task.taskDetails.taskType)"
-                          size="small" />
-                </template>
-              </v-tooltip>
-            </div>
+          <template #item="{ element: task }">
 
-            <!--
-        <div class="task-type">
-          <span v-if="task.taskDetails?.taskType"
-                class="task-priority">
-            {{ formatTaskType(task.taskDetails.taskType) }}
-          </span>
-        </div>-->
-            <!-- task number id -->
-            <div class="task-main">
-              <div class="task-id">
-                #{{ task.taskId }}
+            <div class="backlog-item"
+                 @click="openTask(task.taskId)"
+                 tabindex="0"
+                 @keydown.enter="openTask(task.taskId)">
+
+              <!-- Task type icon -->
+              <div class="task-type">
+                <v-tooltip v-if="task.taskDetails?.taskType"
+                           :text="formatTaskType(task.taskDetails.taskType)">
+                  <template #activator="{ props }">
+                    <v-icon v-bind="props"
+                            :icon="getTaskTypeIcon(task.taskDetails.taskType)"
+                            :class="getTaskTypeClass(task.taskDetails.taskType)"
+                            size="small" />
+                  </template>
+                </v-tooltip>
               </div>
 
-              <!-- Task ticket title -->
-              <div class="task-content">
-                <div class="task-title">
-                  {{ task.title }}
+              <!--
+              <div class="task-type">
+                <span v-if="task.taskDetails?.taskType"
+                      class="task-priority">
+                  {{ formatTaskType(task.taskDetails.taskType) }}
+                </span>
+              </div>-->
+
+              <!-- task number id -->
+              <div class="task-main">
+                <div class="task-id">
+                  #{{ task.taskId }}
+                </div>
+
+                <!-- Task ticket title -->
+                <div class="task-content">
+                  <div class="task-title">
+                    {{ task.title }}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="task-meta">
-              <div class="task-footer">
+              <div class="task-meta">
+                <div class="task-footer">
 
-                <!-- Task status -->
-                <span v-if="task.taskDetails?.status"
-                      class="task-status">
-                  <span class="status-dot"></span>
-                  {{ formatStatus(task.taskDetails.status) }}
-                </span>
-              </div>
+                  <!-- Task Labels -->
+                  <div class="task-labels">
+                    <template v-if="task.taskDetails?.labels?.length">
+                      <span v-for="label in task.taskDetails.labels"
+                            :key="label"
+                            class="task-label">
+                        {{ label }}
+                      </span>
+                    </template>
 
-              <!-- Task Labels -->
-              <div class="task-labels">
-                <template v-if="task.taskDetails?.labels?.length">
-                  <span v-for="label in task.taskDetails.labels"
-                        :key="label"
-                        class="task-label">
-                    {{ label }}
+                    <span v-else class="no-labels">
+                      No labels
+                    </span>
+                  </div>
+
+                  <!-- Task status -->
+                  <span v-if="task.taskDetails?.status"
+                        class="task-status">
+                    <span class="status-dot"></span>
+                    {{ formatStatus(task.taskDetails.status) }}
                   </span>
-                </template>
+                </div>
 
-                <span v-else class="no-labels">
-                  No labels
-                </span>
+                <!-- Last updated data
+                <div class="updated-date">
+                  {{ formatDate(task.lastUpdatedAt) }}
+                </div> -->
               </div>
 
-              <!-- Last updated data -->
-              <div class="updated-date">
-                {{ formatDate(task.lastUpdatedAt) }}
+
+              <!-- Add or Remove task from active sprint -->
+              <div class="task-actions"
+                   @click.stop>
+                <button v-if="activeSprintBoardId !== null && task.boardId === activeSprintBoardId"
+                        class="remove-from-sprint-btn"
+                        type="button"
+                        :disabled="isMovingTask"
+                        @click="removeTaskFromSprint(task.taskId)">
+
+                  <span class="desktop-label">Remove from sprint</span>
+                  <span class="mobile-label">Remove</span>
+                </button>
               </div>
             </div>
+          </template>
 
-
-            <!-- Add or Remove task from active sprint -->
-            <div class="task-actions"
-                 @click.stop>
-              <button v-if="
-                  activeSprintBoardId !== null &&
-                  task.boardId !== activeSprintBoardId
-                "
-                      class="add-to-sprint-btn"
-                      type="button"
-                      :disabled="isMovingTask"
-                      @click="addTaskToSprint(task.taskId)">
-                <span class="desktop-label">+ Add to sprint</span>
-                <span class="mobile-label">+ Add</span>
-              </button>
-
-              <button v-else-if="
-                  activeSprintBoardId !== null &&
-                  task.boardId === activeSprintBoardId
-                "
-                      class="remove-from-sprint-btn"
-                      type="button"
-                      :disabled="isMovingTask"
-                      @click="removeTaskFromSprint(task.taskId)">
-                <span class="desktop-label">Remove from sprint</span>
-                <span class="mobile-label">Remove</span>
-              </button>
+          <template #footer>
+            <div v-if="sprintTasks.length === 0" class="empty-state">
+              <v-icon icon="mdi-clipboard-text-outline" size="36" />
+              <p>No tasks waiting to be scheduled.</p>
             </div>
+          </template>
+        </draggable>
+      </section>
+
+      
+
+      <!-- Backlog Tasks -->
+      <section class="task-group">
+        <div class="backlog-header">
+          <div>
+            <h2>Backlog</h2>
+            <p>
+              {{ backlogTasks.length }}
+              {{ backlogTasks.length === 1 ? 'Task' : 'Tasks' }}
+            </p>
           </div>
-        </template>
-      </draggable>
+        </div>
 
-      <!-- Placeholder for empty data -->
-      <div v-else
-           class="empty-state">
-        <v-icon icon="mdi-clipboard-text-outline"
-                size="48" />
+        <AddTaskForm @save="addNewTask" />
 
-        <h2>Backlog is empty</h2>
+        <draggable v-model="backlogTasks"
+                   item-key="taskId"
+                   :animation="200"
+                   ghost-class="task-ghost"
+                   chosen-class="task-chosen"
+                   class="backlog-task-list"
+                   @change="handleBacklogChange">
 
-        <p>
-          Tasks added to this project will appear here.
-        </p>
-      </div>
+          <template #item="{ element: task }">
+
+            <div class="backlog-item"
+                 @click="openTask(task.taskId)"
+                 tabindex="0"
+                 @keydown.enter="openTask(task.taskId)">
+
+              <!-- Task type icon -->
+              <div class="task-type">
+                <v-tooltip v-if="task.taskDetails?.taskType"
+                           :text="formatTaskType(task.taskDetails.taskType)">
+
+                  <template #activator="{ props }">
+
+                    <v-icon v-bind="props"
+                            :icon="getTaskTypeIcon(task.taskDetails.taskType)"
+                            :class="getTaskTypeClass(task.taskDetails.taskType)"
+                            size="small" />
+                  </template>
+                </v-tooltip>
+              </div>
+
+              <!--
+              <div class="task-type">
+                <span v-if="task.taskDetails?.taskType"
+                      class="task-priority">
+                  {{ formatTaskType(task.taskDetails.taskType) }}
+                </span>
+              </div>-->
+
+              <!-- task number id -->
+              <div class="task-main">
+                <div class="task-id">
+                  #{{ task.taskId }}
+                </div>
+
+                <!-- Task ticket title -->
+                <div class="task-content">
+                  <div class="task-title">
+                    {{ task.title }}
+                  </div>
+                </div>
+              </div>
+
+              <div class="task-meta">
+                <div class="task-footer">
+
+                  <!-- Task Labels -->
+                  <div class="task-labels">
+                    <template v-if="task.taskDetails?.labels?.length">
+                      <span v-for="label in task.taskDetails.labels"
+                            :key="label"
+                            class="task-label">
+                        {{ label }}
+                      </span>
+                    </template>
+
+                    <span v-else class="no-labels">
+                      No labels
+                    </span>
+                  </div>
+
+                  <!-- Task status -->
+                  <span v-if="task.taskDetails?.status"
+                        class="task-status">
+                    <span class="status-dot"></span>
+                    {{ formatStatus(task.taskDetails.status) }}
+                  </span>
+                </div>
+
+                <!-- Last updated data 
+                <div class="updated-date">
+                  {{ formatDate(task.lastUpdatedAt) }}
+                </div> -->
+              </div>
+
+
+              <!-- Add or Remove task from active sprint -->
+              <div class="task-actions"
+                   @click.stop>
+                <button v-if="activeSprintBoardId !== null && task.boardId !== activeSprintBoardId"
+                        class="add-to-sprint-btn"
+                        type="button"
+                        :disabled="isMovingTask"
+                        @click="addTaskToSprint(task.taskId)">
+
+                  <span class="desktop-label">+ Add to sprint</span>
+                  <span class="mobile-label">+ Add</span>
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <template #footer>
+            <div v-if="backlogTasks.length === 0" class="empty-state">
+              <v-icon icon="mdi-clipboard-text-outline" size="36" />
+              <p>No tasks waiting to be scheduled.</p>
+            </div>
+          </template>
+        </draggable>
+
+        <AddTaskForm @save="addNewTask" />
+
+      </section>
+
     </section>
   </main>
 
@@ -189,11 +314,46 @@
     )?.boardId ?? null
   )
 
-  // Movable tasks in the backlog are managed through the taskStore
+  // Tasks that have NOT been assigned to the active sprint
   const backlogTasks = computed({
-    get: () => taskStore.tasks,
+    get: () => taskStore.tasks.filter(task =>
+      activeSprintBoardId.value === null ||
+      task.boardId !== activeSprintBoardId.value
+    ),
     set: (tasks: Task[]) => {
-      taskStore.tasks = tasks
+      const sprintTaskIds = new Set(
+        sprintTasks.value.map(task => task.taskId)
+      )
+
+      const currentSprintTasks = taskStore.tasks.filter(
+        task => sprintTaskIds.has(task.taskId)
+      )
+
+      taskStore.tasks = [...tasks, ...currentSprintTasks]
+    }
+  })
+
+  // Tasks that HAVE been assigned to the active sprint
+  const sprintTasks = computed({
+    get: () => {
+      if (activeSprintBoardId.value === null) {
+        return []
+      }
+
+      return taskStore.tasks.filter(
+        task => task.boardId === activeSprintBoardId.value
+      )
+    },
+    set: (tasks: Task[]) => {
+      const backlogTaskIds = new Set(
+        backlogTasks.value.map(task => task.taskId)
+      )
+
+      const currentBacklogTasks = taskStore.tasks.filter(
+        task => backlogTaskIds.has(task.taskId)
+      )
+
+      taskStore.tasks = [...currentBacklogTasks, ...tasks]
     }
   })
 
@@ -633,16 +793,30 @@
     white-space: nowrap;
   }
 
+  .backlog-task-list {
+      width: 100%;
+      min-height: 300px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 12px;
+      background: #1a2136;
+      border: 1px solid #2e3856;
+      border-radius: 8px;
+  }
+
   .empty-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 300px;
-    background: #1a2136;
-    border: 1px solid #2e3856;
-    border-radius: 8px;
-    text-align: center;
+      width: 100%;
+      min-height: 274px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: transparent;
+      border: none;
   }
 
   .empty-state .v-icon {
