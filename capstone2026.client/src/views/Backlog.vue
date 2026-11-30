@@ -32,7 +32,7 @@
                    ghost-class="task-ghost"
                    chosen-class="task-chosen"
                    class="backlog-task-list"
-                   @change="event => handleListChange(event, 'sprint')">
+                   @change="(event: any) => handleListChange(event, 'sprint')">
 
           <template #item="{ element: task }">
 
@@ -153,7 +153,7 @@
                    ghost-class="task-ghost"
                    chosen-class="task-chosen"
                    class="backlog-task-list"
-                   @change="event => handleListChange(event, 'backlog')">
+                   @change="(event: any) => handleListChange(event, 'backlog')">
 
           <template #item="{ element: task }">
 
