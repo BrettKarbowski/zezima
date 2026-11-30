@@ -5,25 +5,22 @@
   <main class="backlog">
     <section class="task-list">
 
-      <!--
-      <section class="backlog-header">
-        <div>
-          <p>
-            {{ taskStore.tasks.length }}
-            {{ taskStore.tasks.length === 1 ? 'Task' : 'Tasks' }}
-          </p>
-        </div>
-      </section> -->
-
       <!-- Active Sprint Tasks -->
-      <section class="task-group">
+      <section v-if="activeSprintBoardId !== null"
+               class="task-group">
 
         <div class="backlog-header">
-          <div>
-            <h2>Active Sprint</h2>
+
+          <div class="header-left">
+            <v-icon icon="mdi-chevron-down" />
+            <div>
+              <h2>Active Sprint</h2>
+            </div>
+          </div>
+
+          <div class="header-right">
             <p>
-              {{ sprintTasks.length }}
-              {{ sprintTasks.length === 1 ? 'Task' : 'Tasks' }}
+              {{ sprintTasks.length }} work items
             </p>
           </div>
         </div>
@@ -55,14 +52,6 @@
                   </template>
                 </v-tooltip>
               </div>
-
-              <!--
-              <div class="task-type">
-                <span v-if="task.taskDetails?.taskType"
-                      class="task-priority">
-                  {{ formatTaskType(task.taskDetails.taskType) }}
-                </span>
-              </div>-->
 
               <!-- task number id -->
               <div class="task-main">
@@ -103,11 +92,6 @@
                     {{ formatStatus(task.taskDetails.status) }}
                   </span>
                 </div>
-
-                <!-- Last updated data
-                <div class="updated-date">
-                  {{ formatDate(task.lastUpdatedAt) }}
-                </div> -->
               </div>
 
 
@@ -141,16 +125,20 @@
       <!-- Backlog Tasks -->
       <section class="task-group">
         <div class="backlog-header">
-          <div>
-            <h2>Backlog</h2>
+
+          <div class="header-left">
+            <v-icon icon="mdi-chevron-down" />
+            <div>
+              <h2>Backlog</h2>
+            </div>
+          </div>
+
+          <div class="header-right">
             <p>
-              {{ backlogTasks.length }}
-              {{ backlogTasks.length === 1 ? 'Task' : 'Tasks' }}
+              {{ backlogTasks.length }} work items
             </p>
           </div>
         </div>
-
-        <AddTaskForm @save="addNewTask" />
 
         <draggable v-model="backlogTasks"
                    item-key="taskId"
@@ -181,14 +169,6 @@
                   </template>
                 </v-tooltip>
               </div>
-
-              <!--
-              <div class="task-type">
-                <span v-if="task.taskDetails?.taskType"
-                      class="task-priority">
-                  {{ formatTaskType(task.taskDetails.taskType) }}
-                </span>
-              </div>-->
 
               <!-- task number id -->
               <div class="task-main">
@@ -229,11 +209,6 @@
                     {{ formatStatus(task.taskDetails.status) }}
                   </span>
                 </div>
-
-                <!-- Last updated data 
-                <div class="updated-date">
-                  {{ formatDate(task.lastUpdatedAt) }}
-                </div> -->
               </div>
 
 
@@ -254,14 +229,15 @@
           </template>
 
           <template #footer>
+
+            <AddTaskForm @save="addNewTask" />
+
             <div v-if="backlogTasks.length === 0" class="empty-state">
               <v-icon icon="mdi-clipboard-text-outline" size="36" />
               <p>No tasks waiting to be scheduled.</p>
             </div>
           </template>
         </draggable>
-
-        <AddTaskForm @save="addNewTask" />
 
       </section>
 
@@ -597,6 +573,39 @@
     padding: 28px 32px;
   }
 
+  .backlog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 64px;
+      padding: 12px 20px;
+      background: #232b45;
+      border-bottom: 1px solid #2e3856;
+  }
+
+  .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+  }
+
+  .header-left h2 {
+      color: #eef1f8;
+      font-size: 16px;
+      margin: 0;
+  }
+
+  .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+  }
+
+  .header-right p {
+      color: #9aa4c2;
+      font-size: 12px;
+  }
+
   .backlog-header p {
     color: #9aa4c2;
     font-size: 12.5px;
@@ -626,8 +635,7 @@
   }
 
     .backlog-item:hover {
-      background: #1e2640;
-      border-color: #51487e;
+      background: #232b45;
     }
 
   .task-main {
@@ -795,7 +803,7 @@
 
   .backlog-task-list {
       width: 100%;
-      min-height: 300px;
+      min-height: 150px;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
@@ -808,7 +816,7 @@
 
   .empty-state {
       width: 100%;
-      min-height: 274px;
+      min-height: 150px;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
@@ -836,8 +844,31 @@
     margin: 0;
   }
 
+  .task-group {
+    background: #1a2136;
+    width: 100%;
+    border: 1px solid #2e3856;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
 .task-type {
   width: 65px;
+}
+
+.backlog-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 58px;
+    padding: 10px 20px;
+    margin: 0;
+    background: #1a2136;
+    border: none;
+    border-bottom: 1px solid #2e3856;
+    border-radius: 0;
+    cursor: pointer;
+    transition: background 0.15s ease;
 }
 
 .backlog-item:active {
