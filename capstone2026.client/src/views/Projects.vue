@@ -9,7 +9,7 @@
 			<router-link to="/projects/archived"
 									 class="archived-projects-link">
 
-				Archived Projects
+				<v-icon icon="mdi-archive-eye" />
 			</router-link>
 		</div>
 
@@ -73,7 +73,7 @@
 											type="button"
 											@click.stop="openEditDialog(project)"
 											>
-								Edit
+								<v-icon icon="mdi-text-box-edit" />
 							</button>
 
 							<button
@@ -81,7 +81,7 @@
 											type="button"
 											@click.stop="archiveProject(project)"
 											>
-								Archive
+								<v-icon icon="mdi-archive" />
 							</button>
 
 							<button

@@ -57,6 +57,44 @@ export const useTaskStore = defineStore('tasks', {
         this.loading = false
       }
     },
+
+    async fetchArchivedTasks(projectId: number, boardId?: number | null) {
+      this.loading = true
+      this.error = null
+
+      try {
+        const params = new URLSearchParams()
+
+        if (boardId != null) {
+          params.set('boardId', String(boardId))
+        }
+
+        const query = params.toString()
+
+        const url = `${API_BASE_URL}/api/projects/${projectId}/tasks/archived${query ? `?${query}` : ''}`
+
+        const response = await fetch(url, {
+          credentials: 'include'
+        })
+
+        if (!response.ok) {
+          const errorText = await response.text()
+
+          throw new Error(`Failed to fetch archived tasks: ${response.status} - ${errorText}`)
+        }
+
+        return await response.json() as Task[]
+      } catch (error) {
+        console.error('Error fetching archived tasks:', error)
+
+        this.error = error instanceof Error ? error.message : 'Failed to fetch archived tasks'
+
+        throw error
+      } finally {
+        this.loading = false
+      }
+    },
+
     async createTask(
       projectId: number,
       task: {

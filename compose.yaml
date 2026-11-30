@@ -10,12 +10,11 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ConnectionStrings__DefaultConnection=Host=postgres_db;Port=5432;Database=zezimadb;Username=myuser;Password=YourStrongPassword123!
-      - Storage__Local__RootPath=/app/storage
+      - Storage__Azure__ServiceUri=${AZURE_STORAGE_SERVICE_URI}
+      - Storage__Azure__ContainerName=${AZURE_STORAGE_CONTAINER_NAME}
       - Gmail__Address=${GMAIL_ADDRESS}
       - Gmail__AppPassword=${GMAIL_APP_PASSWORD}
       - Gmail__FromName=Zezima Notifications
-    volumes:
-      - ./attachment_storage:/app/storage
     depends_on:
       - postgres_db
   

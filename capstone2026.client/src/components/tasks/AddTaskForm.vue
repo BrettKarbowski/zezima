@@ -91,7 +91,6 @@
 <style scoped>
   .add-task {
     width: 100%;
-    margin: 8px 0;
   }
 
   .add-task-trigger {
@@ -117,13 +116,11 @@
 
   .plus {
     font-size: 20px;
-    line-height: 1;
   }
 
   .add-task-editor {
-    padding: 6px;
+    padding: 6px 12px;
     background: #1a2136;
-    border: 1px solid #8b7cf6;
     border-radius: 8px;
   }
 
@@ -139,7 +136,7 @@
     }
 
       .add-task-editor input:focus {
-        border-color: #8b7cf6;
+        border-color: hsla(160, 100%, 37%, 1);
       }
 
   .actions {
