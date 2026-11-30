@@ -105,8 +105,13 @@
                         :disabled="isMovingTask"
                         @click="removeTaskFromSprint(task.taskId)">
 
-                  <span class="desktop-label">Remove from sprint</span>
-                  <span class="mobile-label">Remove</span>
+                  <span class="desktop-label">
+                    <v-icon icon="mdi-minus-circle-outline" />
+                    Remove
+                  </span>
+                  <span class="mobile-label">
+                    <v-icon icon="mdi-minus-circle-outline" />
+                  </span>
                 </button>
               </div>
             </div>
@@ -223,8 +228,13 @@
                         :disabled="isMovingTask"
                         @click="addTaskToSprint(task.taskId)">
 
-                  <span class="desktop-label">+ Add to sprint</span>
-                  <span class="mobile-label">+ Add</span>
+                  <span class="desktop-label">
+                    <v-icon icon="mdi-plus-circle-outline" />
+                    Add
+                  </span>
+                  <span class="mobile-label">
+                    <v-icon icon="mdi-plus-circle-outline" />
+                  </span>
                 </button>
               </div>
             </div>
@@ -793,7 +803,7 @@
   }
 
   .task-actions button {
-    min-width: 140px;
+    min-width: 90px;
   }
 
   .add-to-sprint-btn {
@@ -935,6 +945,7 @@
     border: 1px solid #2e3856;
     border-radius: 10px;
     overflow: hidden;
+    margin-bottom: 10px;
   }
 
 .task-type {
@@ -1012,7 +1023,9 @@
 
   @media (max-width: 600px) {
     .backlog {
-      padding: 20px 16px;
+      padding: 10px 8px;
+      width: 100%;
+      margin: 0 auto;
     }
 
     .backlog-item {
@@ -1027,13 +1040,7 @@
     }
 
     .task-id {
-      width: 42px;
-      flex-shrink: 0;
-    }
-
-    .task-content {
-      flex: 1;
-      min-width: 0;
+        display: none;
     }
 
     .desktop-label {
@@ -1043,32 +1050,19 @@
     .mobile-label{
       display: inline;
     }
-    .task-actions button {
-      font-size: 0.65rem;
-      padding: 4px 6px;
-      white-space: nowrap;
-    }
-    .task-type {
-      display: none;
-    }
+
     .task-title {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .task-meta {
-      gap: 0;
-    }
-
     .task-description,
-    .updated-date {
+    .updated-date,
+    .task-labels,
+    .task-label,
+    .task-actions {
       display: none;
-    }
-
-    .task-labels {
-        max-width: 150px;
-        min-width: 0;
     }
   }
 </style>
