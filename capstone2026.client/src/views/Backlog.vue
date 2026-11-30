@@ -27,11 +27,12 @@
 
         <draggable v-model="sprintTasks"
                    item-key="taskId"
+                   :group="{ name: 'sprint-backlog', pull: true, put: true }"
                    :animation="200"
                    ghost-class="task-ghost"
                    chosen-class="task-chosen"
                    class="backlog-task-list"
-                   @change="handleBacklogChange">
+                   @change="event => handleListChange(event, 'sprint')">
 
           <template #item="{ element: task }">
 
@@ -142,11 +143,12 @@
 
         <draggable v-model="backlogTasks"
                    item-key="taskId"
+                   :group="{ name: 'sprint-backlog', pull: true, put: true }"
                    :animation="200"
                    ghost-class="task-ghost"
                    chosen-class="task-chosen"
                    class="backlog-task-list"
-                   @change="handleBacklogChange">
+                   @change="event => handleListChange(event, 'backlog')">
 
           <template #item="{ element: task }">
 
@@ -296,16 +298,21 @@
       activeSprintBoardId.value === null ||
       task.boardId !== activeSprintBoardId.value
     ),
+
     set: (tasks: Task[]) => {
-      const sprintTaskIds = new Set(
-        sprintTasks.value.map(task => task.taskId)
+      const updatedIds = new Set(
+        tasks.map(task => task.taskId)
       )
 
-      const currentSprintTasks = taskStore.tasks.filter(
-        task => sprintTaskIds.has(task.taskId)
+      // Preserve everything that isn't in the updated list
+      const remainingTasks = taskStore.tasks.filter(
+        task => !updatedIds.has(task.taskId)
       )
 
-      taskStore.tasks = [...tasks, ...currentSprintTasks]
+      taskStore.tasks = [
+        ...remainingTasks,
+        ...tasks
+      ]
     }
   })
 
@@ -320,16 +327,21 @@
         task => task.boardId === activeSprintBoardId.value
       )
     },
+
     set: (tasks: Task[]) => {
-      const backlogTaskIds = new Set(
-        backlogTasks.value.map(task => task.taskId)
+      const updatedIds = new Set(
+        tasks.map(task => task.taskId)
       )
 
-      const currentBacklogTasks = taskStore.tasks.filter(
-        task => backlogTaskIds.has(task.taskId)
+      // Preserve everything that isn't in the updated list
+      const remainingTasks = taskStore.tasks.filter(
+        task => !updatedIds.has(task.taskId)
       )
 
-      taskStore.tasks = [...currentBacklogTasks, ...tasks]
+      taskStore.tasks = [
+        ...remainingTasks,
+        ...tasks
+      ]
     }
   })
 
@@ -346,6 +358,79 @@
       console.error('Failed to save backlog order:', error)
 
       await taskStore.fetchTasks(projectId)
+    }
+  }
+
+  async function handleListChange(
+    event: any,
+    destination: 'sprint' | 'backlog'
+  ) {
+    // A task was moved into another section
+    if (event.added) {
+      const task = event.added.element as Task
+
+      // Determine which board the task should belong to
+      const targetBoardId =
+        destination === 'sprint'
+          ? activeSprintBoardId.value
+          : defaultBoardId.value
+
+      if (targetBoardId === null) {
+        console.error('Unable to determine destination board.')
+        await taskStore.fetchTasks(projectId)
+        return
+      }
+
+      // Find the task in the main store
+      const storedTask = taskStore.tasks.find(
+        t => t.taskId === task.taskId
+      )
+
+      if (!storedTask) {
+        console.error('Could not find moved task:', task.taskId)
+        return
+      }
+
+      // Remember the original assignment in case the request fails
+      const originalBoardId = storedTask.boardId
+
+      // Optimistically update the UI
+      storedTask.boardId = targetBoardId
+
+      try {
+        // Persist the new board assignment
+        await axios.patch(
+          `${API_BASE_URL}/api/tasks/${task.taskId}/board`,
+          JSON.stringify(targetBoardId),
+          {
+            withCredentials: true,
+            headers: {
+              'Content-Type': 'application/json'
+            }
+          }
+        )
+
+        console.log(
+          `Task ${task.taskId} moved to board ${targetBoardId}`
+        )
+
+        // Save the updated task ordering
+        await handleBacklogChange()
+
+      } catch (error) {
+        console.error('Failed to move task:', error)
+
+        // Restore the previous assignment
+        storedTask.boardId = originalBoardId
+
+        // Refresh from the database
+        await taskStore.fetchTasks(projectId)
+      }
+    }
+
+    // A task was reordered within the same section
+    else if (event.moved) {
+      await handleBacklogChange()
     }
   }
 
@@ -577,7 +662,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      min-height: 64px;
+      min-height: 50px;
       padding: 12px 20px;
       background: #232b45;
       border-bottom: 1px solid #2e3856;
