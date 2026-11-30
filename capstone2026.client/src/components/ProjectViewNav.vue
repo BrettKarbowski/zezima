@@ -257,8 +257,20 @@
       flex-wrap: wrap;
     }
 
+    .header-title h1 {
+        max-width: 200px;
+        font-size: 18px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
     .header-actions {
       flex-wrap: wrap;
+    }
+
+    .sprint-information {
+        display: none;
     }
   }
 
@@ -270,6 +282,10 @@
 
     .header-title h1 {
       font-size: 18px;
+    }
+
+    .sprint-information {
+        display: none;
     }
 
     .project-view-nav button,
