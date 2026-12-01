@@ -27,17 +27,21 @@ namespace Capstone2026.Server.Controllers
         [HttpGet]
         public async Task<IActionResult> GetBoards(int projectId)
         {
-            var userIdClaim = User.FindFirst(
-                System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var user = await _userManager.GetUserAsync(User);
 
-            if (!int.TryParse(userIdClaim, out var userId))
+            if (user == null)
+            {
                 return Unauthorized();
+            }
 
-            var isMember = await _context.ProjectMembers.AnyAsync(
-                pm => pm.ProjectId == projectId && pm.UserId == userId);
+            var isMember = await _context.ProjectMembers
+                .AnyAsync(pm => pm.ProjectId == projectId && 
+                pm.UserId == user.Id);
 
             if (!isMember)
+            {
                 return Forbid();
+            }
 
             var boards = await _context.Boards
                 .AsNoTracking()
@@ -76,17 +80,6 @@ namespace Capstone2026.Server.Controllers
                 });
             }
 
-            var projectExists = await _context.Projects
-                .AnyAsync(p => p.ProjectId == projectId);
-
-            if (!projectExists)
-            {
-                return NotFound(new
-                {
-                    message = "Project not found."
-                });
-            }
-
             var user = await _userManager.GetUserAsync(User);
 
             if (user == null)
@@ -95,13 +88,21 @@ namespace Capstone2026.Server.Controllers
             }
 
             var isProjectMember = await _context.ProjectMembers
-                .AnyAsync(member =>
-                    member.ProjectId == projectId &&
-                    member.UserId == user.Id);
+                .AnyAsync(member => 
+                member.ProjectId == projectId && 
+                member.UserId == user.Id);
 
             if (!isProjectMember)
             {
                 return Forbid();
+            }
+
+            var projectExists = await _context.Projects
+                .AnyAsync(p => p.ProjectId == projectId);
+
+            if (!projectExists)
+            {
+                return NotFound();
             }
 
             // Check if an already active sprint exists for the project
@@ -203,7 +204,12 @@ namespace Capstone2026.Server.Controllers
             }
 
             var sprintTasks = await _context.Tasks
-                .Where(task => task.BoardId == boardId)
+                .Where(task => 
+                    task.BoardId == boardId &&
+                    !task.IsArchived &&
+                    _context.Backlogs.Any(backlog =>
+                        backlog.BacklogId == task.BacklogId &&
+                        backlog.ProjectId == projectId))
                 .ToListAsync();
 
             var movedTaskCount = 0;

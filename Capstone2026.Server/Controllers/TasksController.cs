@@ -24,17 +24,51 @@ namespace Capstone2026.Server.Controllers
             _userManager = userManager;
         }
 
+        private async Task<bool> IsProjectMemberAsync(int projectId, int userId)
+        {
+            return await _context.ProjectMembers.AnyAsync(pm => pm.ProjectId == projectId && pm.UserId == userId);
+        }
+
+        private async Task<bool> CanAccessTaskAsync(Models.Task task, int userId)
+        {
+            var projectId = await _context.Backlogs
+                .Where(b => b.BacklogId == task.BacklogId)
+                .Select(b => (int?)b.ProjectId)
+                .FirstOrDefaultAsync();
+
+            if (!projectId.HasValue)
+            {
+                return false;
+            }
+
+            return await IsProjectMemberAsync(projectId.Value, userId);
+        }
+
         // Note: For now, since project creation hasn't been setup, pretend that all taskIDs are globally unique.
         // GET: /api/tasks/:taskId
-        [HttpGet("{taskId}")]
+        [HttpGet("{taskId:int}")]
         public async Task<IActionResult> GetTask(int taskId)
         {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
             var task = await _context.Tasks
                 .FirstOrDefaultAsync(t => t.TaskId == taskId);
 
             if (task == null)
             {
                 return NotFound();
+            }
+
+            var authorized = await CanAccessTaskAsync(task, user.Id);
+
+            if (!authorized)
+            {
+                return Forbid();
             }
 
             return Ok(new
@@ -47,7 +81,9 @@ namespace Capstone2026.Server.Controllers
                 description = task.Description,
                 taskDetails = task.TaskDetails,
                 revisionHistory = task.RevisionHistory,
-                attachments = ReadAttachmentMetadata(task).Select(a => ToAttachmentResponse(task.TaskId, a)).ToList(),
+                attachments = ReadAttachmentMetadata(task)
+                    .Select(a => ToAttachmentResponse(task.TaskId, a))
+                    .ToList(),
                 comments = task.Comments,
                 createdAt = task.CreatedAt,
                 lastUpdatedAt = task.LastUpdatedAt,
@@ -120,6 +156,7 @@ namespace Capstone2026.Server.Controllers
             task.CreatedAt = DateTime.UtcNow;
             task.LastUpdatedAt = DateTime.UtcNow;
             task.IsArchived = false;
+            task.BoardId = defaultBoard.BoardId;
 
             // Set defaults for the status and task types
             task.TaskDetails = JsonDocument.Parse("""
@@ -330,6 +367,13 @@ namespace Capstone2026.Server.Controllers
         [HttpDelete("{taskId:int}")]
         public async Task<IActionResult> DeleteTask(int taskId)
         {
+            var user = _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
             var task = await _context.Tasks
                 .FirstOrDefaultAsync(t => t.TaskId == taskId);
 
@@ -339,6 +383,13 @@ namespace Capstone2026.Server.Controllers
                 {
                     message = "Task not found."
                 });
+            }
+
+            var authorized = await CanAccessTaskAsync(task, user.Id);
+
+            if (!authorized)
+            {
+                return Forbid();
             }
 
             _context.Tasks.Remove(task);
@@ -376,6 +427,13 @@ namespace Capstone2026.Server.Controllers
                 {
                     message = "Task not found."
                 });
+            }
+
+            var authorized = await CanAccessTaskAsync(task, user.Id);
+
+            if (!authorized)
+            {
+                return Forbid();
             }
 
             var comments = new List<JsonElement>();
@@ -624,6 +682,13 @@ namespace Capstone2026.Server.Controllers
                 return NotFound(new { message = "Task not found." });
             }
 
+            var authorized = await CanAccessTaskAsync(task, user.Id);
+
+            if (!authorized)
+            {
+                return Forbid();
+            }
+
             var attachments = ReadAttachmentMetadata(task);
 
             // Generate the storage key on the server
@@ -684,11 +749,25 @@ namespace Capstone2026.Server.Controllers
         [HttpGet("{taskId:int}/attachments/{attachmentId:guid}")]
         public async Task<IActionResult> DownloadAttachment(int taskId, Guid attachmentId, [FromServices] IFileStorage storage, CancellationToken cancellationToken)
         {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
             var task = await _context.Tasks.FirstOrDefaultAsync(t => t.TaskId == taskId);
 
             if (task == null)
             {
                 return NotFound(new { message = "Task not found." });
+            }
+
+            var authorized = await CanAccessTaskAsync(task, user.Id);
+
+            if (!authorized)
+            {
+                return Forbid();
             }
 
             var attachment = ReadAttachmentMetadata(task).FirstOrDefault(a => a.Id == attachmentId);
@@ -724,11 +803,25 @@ namespace Capstone2026.Server.Controllers
         [HttpDelete("{taskId:int}/attachments/{attachmentId:guid}")]
         public async Task<IActionResult> DeleteAttachment(int taskId, Guid attachmentId, [FromServices] IFileStorage storage, CancellationToken cancellationToken)
         {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
             var task = await _context.Tasks.FirstOrDefaultAsync(t => t.TaskId == taskId);
 
             if (task == null)
             {
                 return NotFound(new { message = "Task not found." });
+            }
+
+            var authorized = await CanAccessTaskAsync(task, user.Id);
+
+            if (!authorized)
+            {
+                return Forbid();
             }
 
             var attachments = ReadAttachmentMetadata(task);
