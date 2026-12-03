@@ -10,7 +10,8 @@ import Projects from '../views/Projects.vue';
 import ArchiveProjects from '../views/ArchivedProjects.vue';
 import ForgotPassword from '../views/ForgotPassword.vue';
 import ResetPassword from '../views/ResetPassword.vue';
-import ArchiveTask from '../views/ArchivedTasks.vue'
+import ArchiveTask from '../views/ArchivedTasks.vue';
+import ProjectReports from '../views/ProjectReports.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -79,7 +80,13 @@ const router = createRouter({
       name: 'ArchivedTasks',
       component: ArchiveTask,
       meta: { requiresAuth: true}
-    }
+    },
+    {
+      path: '/projects/:projectId/reports',
+      name: 'ProjectReports',
+      component: ProjectReports,
+      meta: { title: 'Zezima - Project Reports' }
+    },
   ]
 
 });
