@@ -85,7 +85,7 @@
 							</button>
 
 							<button
-											class="open-button"
+											class="open-button open-mobile"
 											type="button"
 											@click.stop="openProject(project.projectId)"
 											>
@@ -353,9 +353,15 @@
   }
 
 	.project-name {
-		border-right: none;
-		border-radius: 8px 0 0 8px;
+				width: 75%;
+				max-width: 0;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				border-radius: 8px 0 0 8px;
+				border-right: none;
 	}
+
 	.description-cell {
 		max-width: 460px;
 	}
@@ -575,6 +581,9 @@
 	@media (max-width: 700px) {
 		.create-form { grid-template-columns: 1fr; }
 		.create-form .primary-button { justify-self: start; }
+				.open-mobile{
+										display: none;
+				}
 	}
 
   @media (max-width: 500px) {

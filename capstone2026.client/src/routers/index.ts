@@ -10,7 +10,8 @@ import Projects from '../views/Projects.vue';
 import ArchiveProjects from '../views/ArchivedProjects.vue';
 import ForgotPassword from '../views/ForgotPassword.vue';
 import ResetPassword from '../views/ResetPassword.vue';
-import ArchiveTask from '../views/ArchivedTasks.vue'
+import ArchiveTask from '../views/ArchivedTasks.vue';
+import { useAuthStore } from '@/stores/authStore';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -26,19 +27,28 @@ const router = createRouter({
       path: '/projects',
       name: 'Projects',
       component: Projects,
-      meta: { title: 'Zezima - Projects' }
+      meta: {
+        title: 'Zezima - Projects',
+        requiresAuth: true
+      }
     },
     {
       path: '/projects/:projectId',
       name: 'Board',
       component: Board,
-      meta: { title: 'Zezima - Board' }
+      meta: {
+        title: 'Zezima - Board',
+        requiresAuth: true
+      }
     },
     {
       path: '/projects/:projectId/backlog',
       name: 'Backlog',
       component: Backlog,
-      meta: { title: 'Zezima - Backlog' }
+      meta: {
+        title: 'Zezima - Backlog',
+        requiresAuth: true
+      }
     },
     {
       path: '/login',
@@ -56,13 +66,19 @@ const router = createRouter({
       path: '/tasks/:taskId',
       name: 'TaskDetails',
       component: TaskDetails,
-      meta: { title: 'Zezima - Details' }
+      meta: {
+        title: 'Zezima - Details',
+        requiresAuth: true
+      }
     },
     {
       path: '/projects/archived',
       name: 'ArchivedProjects',
       component: ArchiveProjects,
-      meta: { title: 'Zezima - Archived' }
+      meta: {
+        title: 'Zezima - Archived',
+        requiresAuth: true
+      }
     },
     {
       path: '/forgot-password',
@@ -84,9 +100,26 @@ const router = createRouter({
 
 });
 
-router.beforeEach((to, from, next) => {
-  document.title = to.meta.title as string || 'Zezima'
-  next()
+router.beforeEach(async (to) => {
+  // Update browser tab title
+  document.title = to.meta.title as string || 'Zezima';
+
+  // Check whether the destination requires authentication
+  if (to.meta.requiresAuth) {
+    const authStore = useAuthStore();
+    const isAuthenticated = await authStore.fetchCurrentUser()
+
+    if (!isAuthenticated) {
+      return {
+        name: 'Login',
+        query: {
+          redirect: to.fullPath
+        }
+      }
+    }
+  }
+
+  return true
 });
 
 export default router;

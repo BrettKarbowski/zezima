@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Capstone2026.Server.Controllers
 {
@@ -649,6 +650,7 @@ namespace Capstone2026.Server.Controllers
         }
 
         // POST: /api/tasks/{taskId}/attachments
+        [EnableRateLimiting("FileUpload")]
         [HttpPost("{taskId:int}/attachments")]
         [RequestSizeLimit(26 * 1024 * 1024)] // 26 MB size limit
         public async Task<IActionResult> UploadAttachment(int taskId, IFormFile file, [FromServices] IFileStorage storage, CancellationToken cancellationToken)

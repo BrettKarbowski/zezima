@@ -33,6 +33,16 @@
           {{ errorMessage }}
         </p>
 
+        <v-snackbar v-model="showError" color="error" timeout="5000">
+          {{ authStore.error }}
+
+          <template #actions>
+            <v-btn variant="text" @click="showError = false">
+               
+            </v-btn>
+          </template>
+        </v-snackbar>
+
         <div class="form-actions">
           <button type="submit"
                   class="auth-button save-btn"
@@ -62,14 +72,16 @@
   const username = ref('')
   const password = ref('')
   const errorMessage = ref('')
+  const showError = ref(false)
 
   async function handleLogin() {
     errorMessage.value = ''
 
     const success = await authStore.login(username.value, password.value)
 
-    if (!success) {
+    if (!success && authStore.error) {
       errorMessage.value = 'Invalid username or password.'
+      showError.value = true
       return
     }
 
