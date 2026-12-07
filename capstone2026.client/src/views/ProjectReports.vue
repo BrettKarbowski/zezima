@@ -1,4 +1,3 @@
-
 <template>
   <div class="reports-page">
 
@@ -386,36 +385,9 @@
 <script setup lang="ts">import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
-
 import ProjectViewNav from '@/components/ProjectViewNav.vue'
-
-interface ProjectTask {
-  taskId: number
-  title: string
-  boardId?: number | null
-  status?: string | null
-  taskDetails?: {
-    status?: string | null
-  } | null
-}
-
-interface SprintBoard {
-  boardId: number
-  name: string
-  startDate?: string | null
-  endDate?: string | null
-  status?: string | null
-  isArchived?: boolean
-  plannedTaskCount: number
-  completedTaskCount: number
-  toDoTaskCount: number
-  inProgressTaskCount: number
-  inReviewTaskCount: number
-  addedTaskCount: number
-  removedTaskCount: number
-  completionRate: number
-  reportGeneratedAt?: string | null
-}
+import type { Task } from '@/models/Task'
+import type { ProjectBoard } from '@/models/ProjectBoard'
 
 interface TaskMetrics {
   total: number
@@ -430,24 +402,22 @@ const route = useRoute()
 
 const projectId = computed(() => Number(route.params.projectId))
 
-const tasks = ref<ProjectTask[]>([])
-const boards = ref<SprintBoard[]>([])
+const tasks = ref<Task[]>([])
+const archivedTasks = ref<Task[]>([])
+const boards = ref<ProjectBoard[]>([])
 
 const loading = ref(false)
 const hasLoaded = ref(false)
 const errorMessage = ref('')
 
 // Normalize task status values.
-function getTaskStatus(task: ProjectTask): string {
+function getTaskStatus(task: Task): string {
   return (
-    task.taskDetails?.status ??
-    task.status ??
-    ''
+    task.taskDetails?.status ?? ''
   ).toLowerCase().replace(/[\s_-]/g, '')
 }
 
-// Calculate task metrics for any group of tasks.
-function calculateMetrics(sourceTasks: ProjectTask[]): TaskMetrics {
+function calculateMetrics(sourceTasks: Task[]): TaskMetrics {
   const counts: TaskMetrics = {
     total: sourceTasks.length,
     todo: 0,
@@ -486,9 +456,33 @@ function calculateMetrics(sourceTasks: ProjectTask[]): TaskMetrics {
   return counts
 }
 
-// Project-wide metrics.
+// Archived tasks only count toward reports if they are Done.
+const archivedCompletedTasks = computed(() =>
+  archivedTasks.value.filter(task =>
+    task.isArchived &&
+    ['done', 'completed'].includes(getTaskStatus(task))
+  )
+)
+
+// Combine active tasks with archived completed tasks.
+// Map prevents accidentally counting the same task twice.
+const reportTasks = computed(() => {
+  const combined = new Map<number, Task>()
+
+  for (const task of tasks.value) {
+    combined.set(task.taskId, task)
+  }
+
+  for (const task of archivedCompletedTasks.value) {
+    combined.set(task.taskId, task)
+  }
+
+  return Array.from(combined.values())
+})
+
+// Project-wide metrics include archived completed work.
 const metrics = computed(() =>
-  calculateMetrics(tasks.value)
+  calculateMetrics(reportTasks.value)
 )
 
 // Metric cards.
@@ -572,7 +566,7 @@ const backlogTasks = computed(() => {
   }
 
   return tasks.value.filter(
-    task => task.boardId === backlogBoard.value!.boardId
+    task => task.boardId === backlogBoard.value!.boardId && !task.isArchived
   )
 })
 
@@ -641,16 +635,26 @@ async function loadReports() {
   errorMessage.value = ''
 
   try {
-    const [taskResponse, boardResponse] = await Promise.all([
-      axios.get<ProjectTask[]>(
-        `/api/projects/${projectId.value}/tasks`
-      ),
-      axios.get<SprintBoard[]>(
-        `/api/projects/${projectId.value}/boards`
-      )
-    ])
+    const [taskResponse, archivedResponse, boardResponse] =
+      await Promise.all([
+        axios.get<Task[]>(
+          `/api/projects/${projectId.value}/tasks`,
+          { withCredentials: true }
+        ),
+
+        axios.get<Task[]>(
+          `/api/projects/${projectId.value}/tasks/archived`,
+          { withCredentials: true }
+        ),
+
+        axios.get<ProjectBoard[]>(
+          `/api/projects/${projectId.value}/boards`,
+          { withCredentials: true }
+        )
+      ])
 
     tasks.value = taskResponse.data
+    archivedTasks.value = archivedResponse.data
     boards.value = boardResponse.data
 
     hasLoaded.value = true
@@ -666,7 +670,7 @@ async function loadReports() {
   }
 }
 
-function getSprintStatus(sprint: SprintBoard): string {
+function getSprintStatus(sprint: ProjectBoard): string {
   if (sprint.reportGeneratedAt) {
     return 'Report Ready'
   }
@@ -678,7 +682,7 @@ function getSprintStatus(sprint: SprintBoard): string {
   return 'Report Pending'
 }
 
-function getSprintColor(sprint: SprintBoard): string {
+function getSprintColor(sprint: ProjectBoard): string {
   if (sprint.reportGeneratedAt) {
     return 'success'
   }
@@ -690,7 +694,7 @@ function getSprintColor(sprint: SprintBoard): string {
   return 'warning'
 }
 
-function getSprintCompletion(sprint: SprintBoard): number | null {
+function getSprintCompletion(sprint: ProjectBoard): number | null {
   if (!sprint.reportGeneratedAt) {
     return null
   }
@@ -736,7 +740,8 @@ function formatDateRange(
   return 'Dates not set'
 }
 
-watch(projectId, loadReports, { immediate: true })</script>
+watch(projectId, loadReports, { immediate: true })
+</script>
 
 <style scoped>
   /* Main page */
