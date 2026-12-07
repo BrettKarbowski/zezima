@@ -658,6 +658,10 @@ const chartGeometry = computed(() => {
     return null
   }
 
+  // Safely access the first and last snapshots.
+  const firstSnapshot = validSnapshots[0]!
+  const lastSnapshot = validSnapshots[validSnapshots.length - 1]!
+
   const left = 68
   const right = 875
   const top = 24
@@ -665,10 +669,8 @@ const chartGeometry = computed(() => {
   const width = right - left
   const height = bottom - top
 
-  const firstDate = new Date(validSnapshots[0].snapshotDate).getTime()
-  const lastDate = new Date(
-    validSnapshots[validSnapshots.length - 1].snapshotDate
-  ).getTime()
+  const firstDate = new Date(firstSnapshot.snapshotDate).getTime()
+  const lastDate = new Date(lastSnapshot.snapshotDate).getTime()
 
   let startTime = sprint.value?.startDate
     ? new Date(sprint.value.startDate).getTime()
@@ -713,7 +715,7 @@ const chartGeometry = computed(() => {
     .join(' ')
 
   const planned = sprint.value?.plannedTaskCount ??
-    validSnapshots[0].totalTaskCount
+    firstSnapshot.totalTaskCount
 
   const idealPoints = [
     `${left},${toY(planned)}`,
@@ -735,11 +737,10 @@ const chartGeometry = computed(() => {
     idealPoints,
     yTicks,
     startLabel: formatDate(
-      sprint.value?.startDate ?? validSnapshots[0].snapshotDate
+      sprint.value?.startDate ?? firstSnapshot.snapshotDate
     ),
     endLabel: formatDate(
-      sprint.value?.endDate ??
-      validSnapshots[validSnapshots.length - 1].snapshotDate
+      sprint.value?.endDate ?? lastSnapshot.snapshotDate
     )
   }
 })
