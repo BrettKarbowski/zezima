@@ -12,6 +12,7 @@ import ForgotPassword from '../views/ForgotPassword.vue';
 import ResetPassword from '../views/ResetPassword.vue';
 import ArchiveTask from '../views/ArchivedTasks.vue';
 import ProjectReports from '../views/ProjectReports.vue';
+import SprintReport from '../views/SprintReport.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -86,6 +87,12 @@ const router = createRouter({
       name: 'ProjectReports',
       component: ProjectReports,
       meta: { title: 'Zezima - Project Reports' }
+    },
+    {
+      path: '/projects/:projectId/reports/:sprintId',
+      name: 'SprintReport',
+      component: SprintReport,
+      meta: { title: 'Zezima - Sprint Report' }
     },
   ]
 

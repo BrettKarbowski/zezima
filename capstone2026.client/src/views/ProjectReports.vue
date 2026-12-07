@@ -271,6 +271,7 @@
                       <th>Dates</th>
                       <th>Status</th>
                       <th>Completion</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
 
@@ -312,6 +313,17 @@
                         </span>
                       </td>
 
+                      <td>
+                        <v-btn
+                          variant="text"
+                          color="primary"
+                          size="small"
+                          append-icon="mdi-arrow-right"
+                          @click="openSprintReport(sprint.boardId)"
+                        >
+                          View Report
+                        </v-btn>
+                      </td>
                     </tr>
                   </tbody>
 
@@ -365,6 +377,16 @@
 
                   </div>
 
+                  <v-btn
+                    block
+                    variant="outlined"
+                    color="primary"
+                    class="mt-4"
+                    @click="openSprintReport(sprint.boardId)"
+                  >
+                    View Sprint Report
+                  </v-btn>
+
                 </div>
 
               </div>
@@ -382,8 +404,9 @@
   </div>
 </template>
 
-<script setup lang="ts">import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import ProjectViewNav from '@/components/ProjectViewNav.vue'
 import type { Task } from '@/models/Task'
@@ -399,6 +422,7 @@ interface TaskMetrics {
 }
 
 const route = useRoute()
+const router = useRouter()
 
 const projectId = computed(() => Number(route.params.projectId))
 
@@ -738,6 +762,16 @@ function formatDateRange(
   }
 
   return 'Dates not set'
+}
+
+function openSprintReport(boardId: number) {
+  router.push({
+    name: 'SprintReport',
+    params: {
+      projectId: projectId.value,
+      sprintId: boardId
+    }
+  })
 }
 
 watch(projectId, loadReports, { immediate: true })

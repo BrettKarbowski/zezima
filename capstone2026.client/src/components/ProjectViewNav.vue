@@ -90,7 +90,7 @@
 
   const currentView = computed(() => {
     if (route.name === 'Backlog') return 'backlog'
-    if (route.name === 'ProjectReports') return 'reports'
+    if (route.name === 'ProjectReports' || route.name === 'SprintReport' ) return 'reports'
 
     return 'board'
   })
