@@ -17,13 +17,11 @@ namespace Capstone2026.Server.Controllers
     {
         private readonly AppDbContext _context;
         private readonly UserManager<User> _userManager;
-        private readonly SprintSnapshotService _snapshotService;
 
-        public TasksController(AppDbContext context, UserManager<User> userManager, SprintSnapshotService snapshotService)
+        public TasksController(AppDbContext context, UserManager<User> userManager)
         {
             _context = context;
             _userManager = userManager;
-            _snapshotService = snapshotService;
         }
 
         // Note: For now, since project creation hasn't been setup, pretend that all taskIDs are globally unique.
@@ -115,8 +113,6 @@ namespace Capstone2026.Server.Controllers
                 return BadRequest("The project does not have a default board.");
             }
 
-            task.BoardId = defaultBoard.BoardId;
-
             // Assign authenticated user as creator
             task.CreatedById = user.Id;
 
@@ -194,9 +190,6 @@ namespace Capstone2026.Server.Controllers
                 return Forbid();
             }
 
-            var originalBoardId = task.BoardId;
-            var previousStatus = GetTaskStatus(task);
-
             if (request.Title != null)
             { 
                 task.Title = request.Title.Trim();
@@ -211,15 +204,6 @@ namespace Capstone2026.Server.Controllers
             {
                 task.TaskDetails = JsonDocument.Parse(request.TaskDetails.Value.GetRawText());
             }
-
-            var updatedStatus = GetTaskStatus(task);
-
-            // Compare updated status against previous status
-            var statusChanged = !string.Equals(
-                previousStatus,
-                updatedStatus,
-                StringComparison.OrdinalIgnoreCase
-            );
 
             var now = DateTime.UtcNow;
 
@@ -260,17 +244,7 @@ namespace Capstone2026.Server.Controllers
             // Timestamp
             task.LastUpdatedAt = now;
 
-            await using var transaction = await _context.Database.BeginTransactionAsync();
-
             await _context.SaveChangesAsync();
-
-            // Record a snapshot only when a task's status changes while it belongs to an active sprint.
-            if (statusChanged && !task.IsArchived && originalBoardId.HasValue)
-            {
-                await _snapshotService.RecordSnapshotAsync(projectId.Value, originalBoardId.Value);
-            }
-
-            await transaction.CommitAsync();
 
             return Ok(new
             {
@@ -344,34 +318,10 @@ namespace Capstone2026.Server.Controllers
                 }
             }
 
-            var previousBoardId = task.BoardId;
-
-            // Nothing changed, so there is no reason to create a snapshot.
-            if (previousBoardId == boardId)
-            {
-                return NoContent();
-            }
-
-            await using var transaction = await _context.Database.BeginTransactionAsync();
-
             task.BoardId = boardId;
             task.LastUpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
-
-            // Update the sprint the task was removed from.
-            if (previousBoardId.HasValue)
-            {
-                await _snapshotService.RecordSnapshotAsync(projectId.Value, previousBoardId.Value);
-            }
-
-            // Update the sprint the task was added to.
-            if (boardId.HasValue)
-            {
-                await _snapshotService.RecordSnapshotAsync(projectId.Value, boardId.Value);
-            }
-
-            await transaction.CommitAsync();
 
             return NoContent();
         }
@@ -380,13 +330,6 @@ namespace Capstone2026.Server.Controllers
         [HttpDelete("{taskId:int}")]
         public async Task<IActionResult> DeleteTask(int taskId)
         {
-            var user = await _userManager.GetUserAsync(User);
-
-            if (user == null)
-            {
-                return Unauthorized();
-            }
-
             var task = await _context.Tasks
                 .FirstOrDefaultAsync(t => t.TaskId == taskId);
 
@@ -398,43 +341,9 @@ namespace Capstone2026.Server.Controllers
                 });
             }
 
-            var projectId = await _context.Backlogs
-                .Where(b => b.BacklogId == task.BacklogId)
-                .Select(b => (int?)b.ProjectId)
-                .FirstOrDefaultAsync();
-
-            if (projectId == null)
-            {
-                return NotFound(new
-                {
-                    message = "Task's project was not found."
-                });
-            }
-
-            var isMember = await _context.ProjectMembers.AnyAsync(pm =>
-                pm.ProjectId == projectId.Value &&
-                pm.UserId == user.Id);
-
-            if (!isMember)
-            {
-                return Forbid();
-            }
-
-            var originalBoardId = task.BoardId;
-
-            await using var transaction = await _context.Database.BeginTransactionAsync();
-
             _context.Tasks.Remove(task);
 
             await _context.SaveChangesAsync();
-
-            // Update sprint scope after deleting the task.
-            if (originalBoardId.HasValue)
-            {
-                await _snapshotService.RecordSnapshotAsync(projectId.Value, originalBoardId.Value);
-            }
-
-            await transaction.CommitAsync();
 
             return NoContent();
         }
@@ -883,29 +792,5 @@ namespace Capstone2026.Server.Controllers
         {
             PropertyNameCaseInsensitive = true
         };
-
-        // Determines the task's status based on its TaskDetails JSON schema
-        private static string GetTaskStatus(Models.Task task)
-        {
-            if (task.TaskDetails == null)
-            {
-                return "todo";
-            }
-
-            var root = task.TaskDetails.RootElement;
-
-            if (root.ValueKind != JsonValueKind.Object ||
-                !root.TryGetProperty("status", out var statusElement) ||
-                statusElement.ValueKind != JsonValueKind.String)
-            {
-                return "todo";
-            }
-
-            return (statusElement.GetString() ?? "todo")
-                .ToLowerInvariant()
-                .Replace(" ", "")
-                .Replace("_", "")
-                .Replace("-", "");
-        }
     }
 }

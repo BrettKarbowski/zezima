@@ -20,7 +20,7 @@
 
       <!-- Navigation and actions -->
       <div class="header-actions">
-        <!-- Start sprint - only visible on Backlog view -->
+        <!-- Start sprint - only visible on Board view -->
         <button
           v-if="currentView === 'backlog' && !activeSprint"
           type="button"
@@ -32,7 +32,7 @@
 
         <!-- End sprint - only visible on Board view -->
         <button
-          v-if="currentView === 'board' && selectedBoardStatus === 'active'"
+          v-if="selectedBoardStatus === 'active'"
           type="button"
           class="end-sprint-btn"
           :disabled="isEndingSprint"
@@ -54,13 +54,6 @@
             :class="{ active: currentView === 'backlog' }"
             @click="goToBacklog">
             Backlog
-          </button>
-
-          <button
-            type="button"
-            :class="{ active: currentView === 'reports' }"
-            @click="goToReports">
-            Reports
           </button>
         </div>
       </div>
@@ -88,12 +81,9 @@
 
   const projectId = computed(() => Number(route.params.projectId))
 
-  const currentView = computed(() => {
-    if (route.name === 'Backlog') return 'backlog'
-    if (route.name === 'ProjectReports' || route.name === 'SprintReport' ) return 'reports'
-
-    return 'board'
-  })
+  const currentView = computed(() =>
+    route.name === 'Backlog' ? 'backlog' : 'board'
+  )
 
   const boardId = computed(() => {
     const value = route.query.boardId
@@ -130,10 +120,6 @@
       return 'Backlog'
     }
 
-    if (currentView.value === 'reports') {
-      return 'Reports'
-    }
-
     return selectedBoard.value?.name ?? 'Board'
   })
 
@@ -160,13 +146,6 @@
   function goToBacklog() {
     router.push({
       name: 'Backlog',
-      params: { projectId: projectId.value }
-    })
-  }
-
-  function goToReports() {
-    router.push({
-      name: 'ProjectReports',
       params: { projectId: projectId.value }
     })
   }

@@ -50,9 +50,6 @@ builder.Services.AddSingleton(dataSource);
 // Register Gmail SMTP email service
 builder.Services.AddScoped<IEmailService, GmailEmailService>();
 
-// Register snapshot service
-builder.Services.AddScoped<SprintSnapshotService>();
-
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(dataSource));
 

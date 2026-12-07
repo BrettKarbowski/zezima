@@ -22,8 +22,6 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
 
     public DbSet<Models.Task> Tasks => Set<Models.Task>();
 
-    public DbSet<SprintSnapshot> SprintSnapshots { get; set; }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -214,17 +212,6 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
                 .WithMany(e => e.CreatedTasks)
                 .HasForeignKey(e => e.CreatedById)
                 .OnDelete(DeleteBehavior.Restrict);
-        });
-
-        // SprintSnapshot - snapshot of sprint metrics for a board at a specific point in time
-        modelBuilder.Entity<SprintSnapshot>(entity =>
-        {
-            entity.HasKey(s => s.SprintSnapshotId);
-
-            entity.HasOne(s => s.Board)
-                .WithMany(b => b.SprintSnapshots)
-                .HasForeignKey(s => s.BoardId)
-                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

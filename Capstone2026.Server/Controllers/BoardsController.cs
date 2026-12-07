@@ -1,7 +1,6 @@
 ﻿using Capstone2026.Server.Data;
 using Capstone2026.Server.DTOs;
 using Capstone2026.Server.Models;
-using Capstone2026.Server.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -16,16 +15,13 @@ namespace Capstone2026.Server.Controllers
     {
         private readonly AppDbContext _context;
         private readonly UserManager<User> _userManager;
-        private readonly SprintSnapshotService _snapshotService;
 
         public BoardsController(
             AppDbContext context,
-            UserManager<User> userManager,
-            SprintSnapshotService snapshotService)
+            UserManager<User> userManager)
         {
             _context = context;
             _userManager = userManager;
-            _snapshotService = snapshotService;
         }
 
         [HttpGet]
@@ -54,20 +50,7 @@ namespace Capstone2026.Server.Controllers
                     startDate = b.StartDate,
                     endDate = b.EndDate,
                     status = b.Status,
-                    sprintGoal = b.SprintGoal,
-
-                    // Sprint reporting metrics
-                    plannedTaskCount = b.PlannedTaskCount,
-                    completedTaskCount = b.CompletedTaskCount,
-                    toDoTaskCount = b.ToDoTaskCount,
-                    inProgressTaskCount = b.InProgressTaskCount,
-                    inReviewTaskCount = b.InReviewTaskCount,
-                    addedTaskCount = b.AddedTaskCount,
-                    removedTaskCount = b.RemovedTaskCount,
-                    completionRate = b.CompletionRate,
-                    reportGeneratedAt = b.ReportGeneratedAt,
-
-                    isArchived = b.IsArchived
+                    sprintGoal = b.SprintGoal
                 })
                 .ToListAsync();
 
@@ -223,20 +206,6 @@ namespace Capstone2026.Server.Controllers
                 .Where(task => task.BoardId == boardId)
                 .ToListAsync();
 
-            // Capture final sprint metrics BEFORE archiving or moving tasks.
-            var finalSnapshot = await _snapshotService.RecordSnapshotAsync(
-                projectId,
-                boardId
-            );
-
-            if (finalSnapshot == null)
-            {
-                return Conflict(new
-                {
-                    message = "Unable to generate the final sprint snapshot."
-                });
-            }
-
             var movedTaskCount = 0;
             var now = DateTime.UtcNow;
 
@@ -253,8 +222,9 @@ namespace Capstone2026.Server.Controllers
                 }
 
                 // Keep completed tasks on the finished sprint.
-                if (string.Equals(status, "done", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(status, "completed", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(
+                        status, "done",
+                        StringComparison.OrdinalIgnoreCase))
                 {
                     task.IsArchived = true;
                     task.LastUpdatedAt = now;
@@ -267,7 +237,6 @@ namespace Capstone2026.Server.Controllers
             }
 
             sprint.Status = "completed";
-            sprint.ReportGeneratedAt = now;
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -279,70 +248,6 @@ namespace Capstone2026.Server.Controllers
                 defaultBoardId = defaultBoard.BoardId,
                 movedTaskCount
             });
-        }
-
-        // GET: api/projects/{projectId}/boards/{boardId}/snapshots
-        [HttpGet("{boardId:int}/snapshots")]
-        public async Task<IActionResult> GetSprintSnapshots(int projectId, int boardId)
-        {
-            Console.WriteLine("GET SPRINT SNAPSHOTS ACTION REACHED");
-
-            var user = await _userManager.GetUserAsync(User);
-
-            if (user == null)
-            {
-                return Unauthorized();
-            }
-
-            // Verify project membership.
-            var isProjectMember = await _context.ProjectMembers
-                .AnyAsync(member =>
-                    member.ProjectId == projectId &&
-                    member.UserId == user.Id);
-
-            if (!isProjectMember)
-            {
-                return Forbid();
-            }
-
-            // Verify that the requested board belongs to this project.
-            // The default backlog board is not a sprint.
-            var sprintExists = await _context.Boards
-                .AsNoTracking()
-                .AnyAsync(board =>
-                    board.BoardId == boardId &&
-                    board.ProjectId == projectId &&
-                    board.Status != "default");
-
-            if (!sprintExists)
-            {
-                return NotFound(new
-                {
-                    message = "The requested sprint was not found."
-                });
-            }
-
-            // Retrieve snapshots in chronological order.
-            var snapshots = await _context.SprintSnapshots
-                .AsNoTracking()
-                .Where(snapshot => snapshot.BoardId == boardId)
-                .OrderBy(snapshot => snapshot.SnapshotDate)
-                .Select(snapshot => new
-                {
-                    sprintSnapshotId = snapshot.SprintSnapshotId,
-                    boardId = snapshot.BoardId,
-                    snapshotDate = snapshot.SnapshotDate,
-
-                    totalTaskCount = snapshot.TotalTaskCount,
-                    completedTaskCount = snapshot.CompletedTaskCount,
-                    toDoTaskCount = snapshot.ToDoTaskCount,
-                    inProgressTaskCount = snapshot.InProgressTaskCount,
-                    inReviewTaskCount = snapshot.InReviewTaskCount,
-                    remainingTaskCount = snapshot.RemainingTaskCount
-                })
-                .ToListAsync();
-
-            return Ok(snapshots);
         }
     }
 }
