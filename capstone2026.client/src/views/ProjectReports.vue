@@ -215,35 +215,10 @@
 
         </section>
 
-        <!-- Recent Activity and Sprint History -->
+        <!-- Sprint History -->
         <v-row class="reports-row">
 
-          <!-- Recent Activity -->
-          <v-col cols="12" lg="4">
-
-            <section class="task-section full-height">
-
-              <div class="section-heading">
-                <h2>Recent Activity</h2>
-              </div>
-
-              <p class="section-description">
-                Recent changes across the project.
-              </p>
-
-              <v-alert type="info"
-                       variant="tonal"
-                       icon="mdi-information-outline">
-                Project activity will appear here once activity tracking
-                is implemented.
-              </v-alert>
-
-            </section>
-
-          </v-col>
-
           <!-- Sprint History -->
-          <v-col cols="12" lg="8">
 
             <section class="task-section full-height">
 
@@ -392,8 +367,6 @@
               </div>
 
             </section>
-
-          </v-col>
 
         </v-row>
 
