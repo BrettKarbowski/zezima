@@ -5,4 +5,17 @@ export interface ProjectBoard {
   startDate?: string | null
   endDate?: string | null
   sprintGoal?: string | null
+
+  // Sprint Reporting Metrics
+  plannedTaskCount?: number
+  completedTaskCount?: number
+  toDoTaskCount?: number
+  inProgressTaskCount?: number
+  inReviewTaskCount?: number
+  addedTaskCount?: number
+  removedTaskCount?: number
+  completionRate?: number
+  reportGeneratedAt?: string | null
+
+  isArchived?: boolean
 }
