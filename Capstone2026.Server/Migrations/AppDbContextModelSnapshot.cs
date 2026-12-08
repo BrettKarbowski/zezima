@@ -50,8 +50,23 @@ namespace Capstone2026.Server.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("BoardId"));
 
+                    b.Property<int>("AddedTaskCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CompletedTaskCount")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("CompletionRate")
+                        .HasColumnType("numeric");
+
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("date");
+
+                    b.Property<int>("InProgressTaskCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("InReviewTaskCount")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("IsArchived")
                         .ValueGeneratedOnAdd()
@@ -63,8 +78,17 @@ namespace Capstone2026.Server.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<int>("PlannedTaskCount")
+                        .HasColumnType("integer");
+
                     b.Property<int>("ProjectId")
                         .HasColumnType("integer");
+
+                    b.Property<int>("RemovedTaskCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ReportGeneratedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("SprintGoal")
                         .HasColumnType("text");
@@ -75,6 +99,9 @@ namespace Capstone2026.Server.Migrations
                     b.Property<string>("Status")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<int>("ToDoTaskCount")
+                        .HasColumnType("integer");
 
                     b.HasKey("BoardId");
 
@@ -132,6 +159,45 @@ namespace Capstone2026.Server.Migrations
                     b.HasIndex("ProjectId");
 
                     b.ToTable("ProjectMembers");
+                });
+
+            modelBuilder.Entity("Capstone2026.Server.Models.SprintSnapshot", b =>
+                {
+                    b.Property<int>("SprintSnapshotId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("SprintSnapshotId"));
+
+                    b.Property<int>("BoardId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CompletedTaskCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("InProgressTaskCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("InReviewTaskCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RemainingTaskCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("SnapshotDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ToDoTaskCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TotalTaskCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("SprintSnapshotId");
+
+                    b.HasIndex("BoardId");
+
+                    b.ToTable("SprintSnapshots");
                 });
 
             modelBuilder.Entity("Capstone2026.Server.Models.Task", b =>
@@ -443,6 +509,17 @@ namespace Capstone2026.Server.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Capstone2026.Server.Models.SprintSnapshot", b =>
+                {
+                    b.HasOne("Capstone2026.Server.Models.Board", "Board")
+                        .WithMany("SprintSnapshots")
+                        .HasForeignKey("BoardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Board");
+                });
+
             modelBuilder.Entity("Capstone2026.Server.Models.Task", b =>
                 {
                     b.HasOne("Capstone2026.Server.Models.Backlog", "Backlog")
@@ -527,6 +604,8 @@ namespace Capstone2026.Server.Migrations
 
             modelBuilder.Entity("Capstone2026.Server.Models.Board", b =>
                 {
+                    b.Navigation("SprintSnapshots");
+
                     b.Navigation("Tasks");
                 });
 
