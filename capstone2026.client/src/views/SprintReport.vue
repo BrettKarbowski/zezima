@@ -451,6 +451,10 @@ interface ChartPoint {
 const route = useRoute()
 const router = useRouter()
 
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL ?? ''
+).replace(/\/$/, '')
+
 const projectId = computed(() => Number(route.params.projectId))
 const sprintId = computed(() => Number(route.params.sprintId))
 
@@ -768,12 +772,12 @@ async function loadReport() {
       archivedTaskResponse
     ] = await Promise.all([
       axios.get<ProjectBoard[]>(
-        `/api/projects/${projectId.value}/boards`,
+        `${API_BASE_URL}/api/projects/${projectId.value}/boards`,
         { withCredentials: true }
       ),
 
       axios.get<Task[]>(
-        `/api/projects/${projectId.value}/tasks`,
+        `${API_BASE_URL}/api/projects/${projectId.value}/tasks`,
         {
           params: { boardId: sprintId.value },
           withCredentials: true
@@ -781,7 +785,7 @@ async function loadReport() {
       ),
 
       axios.get<Task[]>(
-        `/api/projects/${projectId.value}/tasks/archived`,
+        `${API_BASE_URL}/api/projects/${projectId.value}/tasks/archived`,
         {
           params: { boardId: sprintId.value },
           withCredentials: true
@@ -815,7 +819,7 @@ async function loadReport() {
     // can still load before snapshot retrieval is implemented.
     try {
       const snapshotResponse = await axios.get<SprintSnapshot[]>(
-        `/api/projects/${projectId.value}/boards/${sprintId.value}/snapshots`,
+        `${API_BASE_URL}/api/projects/${projectId.value}/boards/${sprintId.value}/snapshots`,
         { withCredentials: true }
       )
 
