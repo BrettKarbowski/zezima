@@ -394,6 +394,10 @@ interface TaskMetrics {
   completionRate: number
 }
 
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL ?? ''
+).replace(/\/$/, '')
+
 const route = useRoute()
 const router = useRouter()
 
@@ -635,20 +639,21 @@ async function loadReports() {
     const [taskResponse, archivedResponse, boardResponse] =
       await Promise.all([
         axios.get<Task[]>(
-          `/api/projects/${projectId.value}/tasks`,
+          `${API_BASE_URL}/api/projects/${projectId.value}/tasks`,
           { withCredentials: true }
         ),
 
         axios.get<Task[]>(
-          `/api/projects/${projectId.value}/tasks/archived`,
+          `${API_BASE_URL}/api/projects/${projectId.value}/tasks/archived`,
           { withCredentials: true }
         ),
 
         axios.get<ProjectBoard[]>(
-          `/api/projects/${projectId.value}/boards`,
+          `${API_BASE_URL}/api/projects/${projectId.value}/boards`,
           { withCredentials: true }
         )
       ])
+
 
     tasks.value = taskResponse.data
     archivedTasks.value = archivedResponse.data
