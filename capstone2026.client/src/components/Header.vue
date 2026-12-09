@@ -2,6 +2,7 @@
   <header>
     <div class="logo">
       <router-link to="/" class="logo-link">
+        <img src="/zezima.png" alt="Zezima logo" />
         <p>Zezima</p>
       </router-link>
     </div>
@@ -89,16 +90,28 @@
     box-sizing: border-box;
   }
   .logo {
-      flex-shrink: 0;
+    flex-shrink: 0;
   }
+
   .logo-link {
-      text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
   }
+
+  .logo img {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
   .logo p {
-      color: #eef1f8;
-      font-size: 20px;
-      font-weight: bold;
-      margin: 0;
+    color: #eef1f8;
+    font-size: 20px;
+    font-weight: bold;
+    margin: 0;
   }
   nav {
     display: flex;

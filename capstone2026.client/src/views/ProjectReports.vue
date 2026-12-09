@@ -217,8 +217,7 @@
 
         <!-- Sprint History -->
         <v-row class="reports-row">
-
-          <!-- Sprint History -->
+          <v-col cols="12">
 
             <section class="task-section full-height">
 
@@ -235,10 +234,17 @@
               </div>
 
               <!-- Desktop table -->
-              <div v-else
-                   class="sprint-table-wrapper d-none d-md-block">
+              <div v-else class="sprint-table-wrapper desktop-sprint-table">
 
-                <v-table density="comfortable" hover>
+                <v-table class="sprint-history-table" density="comfortable" hover>
+
+                  <colgroup>
+                    <col style="width: 24%" />
+                    <col style="width: 23%" />
+                    <col style="width: 14%" />
+                    <col style="width: 22%" />
+                    <col style="width: 17%" />
+                  </colgroup>
 
                   <thead>
                     <tr>
@@ -272,11 +278,11 @@
 
                       <td>
                         <div v-if="getSprintCompletion(sprint) !== null"
-                             class="sprint-progress">
+                              class="sprint-progress">
                           <v-progress-linear :model-value="getSprintCompletion(sprint) ?? 0"
-                                             color="success"
-                                             height="7"
-                                             rounded />
+                                              color="success"
+                                              height="7"
+                                              rounded />
 
                           <span>
                             {{ getSprintCompletion(sprint) }}%
@@ -288,7 +294,7 @@
                         </span>
                       </td>
 
-                      <td>
+                      <td class="action-cell">
                         <v-btn
                           variant="text"
                           color="primary"
@@ -308,11 +314,11 @@
 
               <!-- Mobile sprint cards -->
               <div v-if="sprintHistory.length > 0"
-                   class="mobile-sprint-list d-md-none">
+                class="mobile-sprint-list">
 
                 <div v-for="sprint in sprintHistory"
-                     :key="sprint.boardId"
-                     class="mobile-sprint-item">
+                      :key="sprint.boardId"
+                      class="mobile-sprint-item">
 
                   <div class="mobile-sprint-header">
 
@@ -340,9 +346,9 @@
                       </div>
 
                       <v-progress-linear :model-value="getSprintCompletion(sprint) ?? 0"
-                                         color="success"
-                                         height="7"
-                                         rounded />
+                                          color="success"
+                                          height="7"
+                                          rounded />
 
                     </template>
 
@@ -367,7 +373,7 @@
               </div>
 
             </section>
-
+          </v-col>
         </v-row>
 
       </template>
@@ -970,25 +976,51 @@ watch(projectId, loadReports, { immediate: true })
     overflow-x: auto;
   }
 
-    .sprint-table-wrapper :deep(.v-table) {
-      background: transparent;
-      color: #eef1f8;
+  .desktop-sprint-table {
+    display: block;
+  }
+
+  .sprint-history-table {
+    width: 100%;
+  }
+
+    .sprint-history-table :deep(table) {
+      width: 100%;
+      min-width: 900px;
+      table-layout: fixed;
     }
 
-    .sprint-table-wrapper :deep(th) {
-      color: #9aa4c2;
-      font-size: 12px;
-      font-weight: 600;
-    }
+  .sprint-table-wrapper :deep(.v-table) {
+    background: transparent;
+    color: #eef1f8;
+  }
 
-    .sprint-table-wrapper :deep(td) {
-      color: #c2c9dc;
-      font-size: 13px;
-    }
+  .sprint-table-wrapper :deep(th) {
+    color: #9aa4c2;
+    font-size: 12px;
+    font-weight: 600;
+  }
 
-    .sprint-table-wrapper :deep(tbody tr:hover) {
-      background: #161c2c;
-    }
+  .sprint-table-wrapper :deep(td) {
+    color: #c2c9dc;
+    font-size: 13px;
+  }
+
+  .sprint-table-wrapper :deep(tbody tr:hover) {
+    background: #161c2c;
+  }
+
+  /* Separate Actions from the other columns */
+  .sprint-table-wrapper :deep(th:last-child),
+  .sprint-table-wrapper :deep(td:last-child) {
+    padding-left: 28px;
+    padding-right: 20px;
+    text-align: right;
+  }
+
+  .sprint-table-wrapper :deep(.action-cell .v-btn) {
+    white-space: nowrap;
+  }
 
   .sprint-name {
     color: #eef1f8 !important;
@@ -1008,8 +1040,9 @@ watch(projectId, loadReports, { immediate: true })
       white-space: nowrap;
     }
 
+  /* Mobile cards hidden by default */
   .mobile-sprint-list {
-    display: flex;
+    display: none;
     flex-direction: column;
     gap: 12px;
   }
@@ -1020,26 +1053,6 @@ watch(projectId, loadReports, { immediate: true })
     border: 1px solid #2e3856;
     border-radius: 8px;
     min-width: 0;
-  }
-
-  .mobile-sprint-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    color: #eef1f8;
-    font-size: 13px;
-  }
-
-  .mobile-sprint-date {
-    margin-top: 10px;
-    color: #697493;
-    font-size: 12px;
-  }
-
-  .mobile-sprint-progress {
-    margin-top: 16px;
   }
 
   /* Loading and empty states */
@@ -1105,6 +1118,15 @@ watch(projectId, loadReports, { immediate: true })
   }
 
   @media (max-width: 700px) {
+    /* Switch from desktop table to mobile cards */
+    .desktop-sprint-table {
+      display: none;
+    }
+
+    .mobile-sprint-list {
+      display: flex;
+    }
+
     .reports-container {
       width: 100%;
       padding: 24px 16px 60px;
