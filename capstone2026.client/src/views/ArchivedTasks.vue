@@ -1,4 +1,8 @@
 <template>
+
+  <ResourceAccessError v-if="accessError" />
+
+  <template v-else>
   <ProjectViewNav :boards="projectBoards" />
 
   <main class="backlog">
@@ -129,31 +133,44 @@
 
     </section>
   </main>
+    </template>
 </template>
 
 <script setup lang="ts">
   import { ref, onMounted } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+  import axios from 'axios'
+
   import { useTaskStore } from '@/stores/taskStore'
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
-  import axios from 'axios'
+  import ResourceAccessError from '@/components/ResourceAccessError.vue'
+
   import type { ProjectBoard } from '@/models/ProjectBoard'
   import type { Task } from '@/models/Task'
 
   const route = useRoute()
   const router = useRouter()
   const taskStore = useTaskStore()
+  const accessError = ref(false)
 
   const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
   const projectId = Number(route.params.projectId)
   const projectBoards = ref<ProjectBoard[]>([])
   const archivedTasks = ref<Task[]>([])
 
+  function isFetchResourceAccessError(error: unknown): boolean {
+    return error instanceof Error && /:\s*(403|404)\b/.test(error.message)
+  }
+
   async function loadArchivedTasks() {
     try {
       archivedTasks.value = await taskStore.fetchArchivedTasks(projectId)
     } catch (error) {
       console.error('Failed to load archived tasks:', error)
+
+      if (isFetchResourceAccessError(error)) {
+        accessError.value = true
+      }
     }
   }
 
@@ -166,6 +183,10 @@
       projectBoards.value = response.data as ProjectBoard[]
     } catch (error) {
       console.error('Failed to load project boards:', error)
+
+      if (axios.isAxiosError(error) && [403, 404].includes(error.response?.status ?? 0)) {
+        accessError.value = true
+      }
     }
   }
 
@@ -227,6 +248,14 @@
   }
 
   onMounted(async () => {
+
+    if (!Number.isInteger(projectId) || projectId <= 0) {
+      accessError.value = true
+      return
+    }
+
+    accessError.value = false
+
     await Promise.all([
       loadArchivedTasks(),
       loadProjectBoards()

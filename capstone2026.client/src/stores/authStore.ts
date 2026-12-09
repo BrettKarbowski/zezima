@@ -3,6 +3,8 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { AuthUser } from '@/models/AuthUser'
 
+const error = ref<string | null>(null);
+
 const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
 export const useAuthStore = defineStore('auth', () => {
@@ -18,6 +20,12 @@ export const useAuthStore = defineStore('auth', () => {
         credentials: 'include',
         body: JSON.stringify({ username, password })
       })
+
+      if (response.status === 429) {
+        error.value = 'Too many attempts. Please wait before trying again.';
+        return false;
+      }
+
       if (!response.ok) {
         user.value = null
         return false
@@ -68,19 +76,24 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function fetchCurrentUser(): Promise<void> {
+  async function fetchCurrentUser(): Promise<boolean> {
     try {
       const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
         credentials: 'include'
       })
+
       if (!response.ok) {
         user.value = null
-        return
+        return false
       }
+
       user.value = await response.json()
+      return true
+
     } catch (error) {
       console.error('Fetching current user failed:', error)
       user.value = null
+      return false
     }
   }
 
@@ -144,5 +157,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, loading, login, register, logout, fetchCurrentUser, forgotPassword, resetPassword }
+  return { user, loading, error, login, register, logout, fetchCurrentUser, forgotPassword, resetPassword }
 })

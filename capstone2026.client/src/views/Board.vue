@@ -1,4 +1,8 @@
 <template>
+
+  <ResourceAccessError v-if="accessError" />
+
+  <template v-else>
   <div class="board-page">
     <ProjectViewNav :boards="projectBoards"
                     :is-ending-sprint="isEndingSprint"
@@ -66,6 +70,7 @@
 
     <div class="toast" id="toast"></div>
   </div>
+  </template>
 </template>
 
 
@@ -78,6 +83,7 @@
   import TaskCard from '@/components/tasks/TaskCard.vue'
   import { useTaskStore } from '@/stores/taskStore'
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
+  import ResourceAccessError from '@/components/ResourceAccessError.vue'
   import type { Task } from '@/models/Task'
   import type { ProjectBoard } from '@/models/ProjectBoard'
   import EndSprintDialog from '@/components/sprints/EndSprintDialog.vue'
@@ -87,10 +93,15 @@
   const route = useRoute()
   const router = useRouter()
   const taskStore = useTaskStore()
+  const accessError = ref(false)
 
   const API_BASE_URL = (
     import.meta.env.VITE_API_URL ?? ''
   ).replace(/\/$/, '')
+
+  function isResourceAccessError(error: unknown): boolean {
+    return axios.isAxiosError(error) && [403, 404].includes(error.response?.status ?? 0)
+  }
 
   const isEndSprintDialogVisible = ref(false)
   const isEndingSprint = ref(false)
@@ -178,16 +189,22 @@
     async ([selectedProjectId, selectedBoardId]) => {
       clearBoardColumns()
 
+      // Reset access state when switching projects
+      if (initializedProjectId !== selectedProjectId) {
+        accessError.value = false
+        projectBoards.value = []
+      }
+
       if (
         !Number.isInteger(selectedProjectId) ||
         selectedProjectId <= 0
       ) {
+        accessError.value = true
         return
       }
 
       // Fetch boards on initial load or when switching projects
       if (initializedProjectId !== selectedProjectId) {
-        initializedProjectId = selectedProjectId
 
         try {
           const response = await axios.get(
@@ -195,7 +212,8 @@
             { withCredentials: true }
           )
 
-          projectBoards.value = response.data
+          projectBoards.value = response.data as ProjectBoard[]
+          initializedProjectId = selectedProjectId
 
           // Prefer active sprint, otherwise use default board
           const selectedBoard = projectBoards.value.find(
@@ -215,7 +233,7 @@
             return
           }
 
-          if (selectedBoardId !== selectedBoard.boardId) {
+          if (selectedBoardId !== selectedBoard.boardId && selectedBoardId === null) {
             await router.replace({
               query: {
                 ...route.query,
@@ -228,10 +246,27 @@
           }
         } catch (error) {
           initializedProjectId = null
+
+          if (isResourceAccessError(error)) {
+            accessError.value = true
+            return
+          }
+
           console.error('Failed to select the active board:', error)
           clearBoardColumns()
           return
         }
+      }
+
+      // Verify that the requested board belongs to this project
+      if (
+        selectedBoardId !== null &&
+        !projectBoards.value.some(
+          board => board.boardId === selectedBoardId)
+
+      ) {
+        accessError.value = true
+        return
       }
 
       // No board selected, don't fetch tasks
@@ -247,6 +282,12 @@
 
         syncBoardColumns()
       } catch (error) {
+
+        if (isResourceAccessError(error)) {
+          accessError.value = true
+          return
+        }
+
         console.error('Failed to load sprint tasks:', error)
         clearBoardColumns()
       }

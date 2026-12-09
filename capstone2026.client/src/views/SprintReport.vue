@@ -1,5 +1,9 @@
 
 <template>
+
+  <ResourceAccessError v-if="accessError" />
+
+  <template v-else>
   <div class="sprint-report-page">
 
     <ProjectViewNav :boards="boards" />
@@ -417,17 +421,19 @@
     </v-container>
 
   </div>
+  </template>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import axios from 'axios'
+  import { computed, ref, watch } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import axios from 'axios'
 
-import ProjectViewNav from '@/components/ProjectViewNav.vue'
+  import ProjectViewNav from '@/components/ProjectViewNav.vue'
+  import ResourceAccessError from '@/components/ResourceAccessError.vue'
 
-import type { Task } from '@/models/Task'
-import type { ProjectBoard } from '@/models/ProjectBoard'
+  import type { Task } from '@/models/Task'
+  import type { ProjectBoard } from '@/models/ProjectBoard'
 
 interface SprintSnapshot {
   sprintSnapshotId: number
@@ -449,11 +455,16 @@ interface ChartPoint {
 }
 
 const route = useRoute()
-const router = useRouter()
+  const router = useRouter()
+const accessError = ref(false)
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL ?? ''
 ).replace(/\/$/, '')
+
+  function isResourceAccessError(error: unknown): boolean {
+    return axios.isAxiosError(error) && [403, 404].includes(error.response?.status ?? 0)
+  }
 
 const projectId = computed(() => Number(route.params.projectId))
 const sprintId = computed(() => Number(route.params.sprintId))
@@ -749,13 +760,17 @@ const chartGeometry = computed(() => {
   }
 })
 
-async function loadReport() {
+  async function loadReport() {
+
+    accessError.value = false
+
   if (
     !Number.isInteger(projectId.value) ||
     projectId.value <= 0 ||
     !Number.isInteger(sprintId.value) ||
     sprintId.value <= 0
   ) {
+    accessError.value = true
     errorMessage.value = 'Invalid project or sprint ID.'
     return
   }
@@ -799,8 +814,9 @@ async function loadReport() {
       board => board.boardId === sprintId.value
     )
 
-    if (!selectedSprint ||
-        selectedSprint.status?.toLowerCase() === 'default') {
+    if (!selectedSprint || selectedSprint.status?.toLowerCase() === 'default')
+    {
+      accessError.value = true
       errorMessage.value = 'The requested sprint could not be found.'
       return
     }
@@ -827,6 +843,11 @@ async function loadReport() {
     } catch (snapshotError) {
       console.warn('Unable to load sprint snapshots:', snapshotError)
 
+      if (isResourceAccessError(snapshotError)) {
+        accessError.value = true
+        return
+      }
+
       snapshotMessage.value =
         'Burndown history is not available yet. Snapshot data will appear here once it has been recorded and the snapshots API is available.'
     }
@@ -834,8 +855,12 @@ async function loadReport() {
   } catch (error) {
     console.error('Failed to load sprint report:', error)
 
-    errorMessage.value =
-      'Unable to load this sprint report. Please try again.'
+    if (isResourceAccessError(error)) {
+      accessError.value = true
+    } else {
+      errorMessage.value =
+        'Unable to load this sprint report. Please try again.'
+    }
 
   } finally {
     loading.value = false

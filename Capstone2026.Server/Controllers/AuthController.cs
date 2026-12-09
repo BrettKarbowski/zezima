@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Capstone2026.Server.Controllers
 {
@@ -37,6 +38,7 @@ namespace Capstone2026.Server.Controllers
         /// </summary>
         /// <param name="request">The registration payload containing the username, email, and password.</param>
         /// <returns>Returns a 200 OK response with the created user details, or a 400 Bad Request if validation fails.</returns>
+        [EnableRateLimiting("Login")]
         [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterRequest request)
         {
@@ -74,6 +76,7 @@ namespace Capstone2026.Server.Controllers
         /// </summary>
         /// <param name="request">The login payload containing the username and password.</param>
         /// <returns>Returns a 200 OK response with the authenticated user details, or a 401 Unauthorized response for invalid credentials.</returns>
+        [EnableRateLimiting("Login")]
         [HttpPost("login")]
         public async Task<IActionResult> Login(LoginRequest request)
         {
@@ -153,6 +156,7 @@ namespace Capstone2026.Server.Controllers
         /// Requests a password reset email. The response does not reveal
         /// whether an account exists for the supplied email address.
         /// </summary>
+        [EnableRateLimiting("Login")]
         [HttpPost("forgot-password")]
         public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request)
         {
@@ -200,6 +204,7 @@ namespace Capstone2026.Server.Controllers
         /// <summary>
         /// Resets a user's password using an ASP.NET Identity reset token.
         /// </summary>
+        [EnableRateLimiting("Login")]
         [HttpPost("reset-password")]
         public async Task<IActionResult> ResetPassword(ResetPasswordRequest request)
         {
