@@ -32,7 +32,11 @@ namespace Capstone2026.Server.Services
             // Include archived tasks that still belong to this sprint.
             var sprintTasks = await _context.Tasks
                 .AsNoTracking()
-                .Where(task => task.BoardId == boardId)
+                .Where(task => 
+                    task.BoardId == boardId &&
+                    _context.Backlogs.Any(backlog => 
+                        backlog.BacklogId == task.BacklogId && 
+                        backlog.ProjectId == projectId))
                 .ToListAsync();
 
             int todoCount = 0;

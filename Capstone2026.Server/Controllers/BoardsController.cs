@@ -31,17 +31,21 @@ namespace Capstone2026.Server.Controllers
         [HttpGet]
         public async Task<IActionResult> GetBoards(int projectId)
         {
-            var userIdClaim = User.FindFirst(
-                System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var user = await _userManager.GetUserAsync(User);
 
-            if (!int.TryParse(userIdClaim, out var userId))
+            if (user == null)
+            {
                 return Unauthorized();
+            }
 
-            var isMember = await _context.ProjectMembers.AnyAsync(
-                pm => pm.ProjectId == projectId && pm.UserId == userId);
+            var isMember = await _context.ProjectMembers
+                .AnyAsync(pm => pm.ProjectId == projectId && 
+                pm.UserId == user.Id);
 
             if (!isMember)
+            {
                 return Forbid();
+            }
 
             var boards = await _context.Boards
                 .AsNoTracking()
@@ -93,14 +97,11 @@ namespace Capstone2026.Server.Controllers
                 });
             }
 
-            var projectExists = await _context.Projects
-                .AnyAsync(p => p.ProjectId == projectId);
-
-            if (!projectExists)
+            if (request.Goal?.Length > 2000)
             {
-                return NotFound(new
+                return BadRequest(new
                 {
-                    message = "Project not found."
+                    message = "The sprint goal must not exceed 2000 characters."
                 });
             }
 
@@ -119,6 +120,14 @@ namespace Capstone2026.Server.Controllers
             if (!isProjectMember)
             {
                 return Forbid();
+            }
+
+            var projectExists = await _context.Projects
+                .AnyAsync(p => p.ProjectId == projectId);
+
+            if (!projectExists)
+            {
+                return NotFound();
             }
 
             // Check if an already active sprint exists for the project
@@ -220,7 +229,12 @@ namespace Capstone2026.Server.Controllers
             }
 
             var sprintTasks = await _context.Tasks
-                .Where(task => task.BoardId == boardId)
+                .Where(task => 
+                task.BoardId == boardId && 
+                !task.IsArchived && 
+                _context.Backlogs.Any(backlog => 
+                    backlog.BacklogId == task.BacklogId && 
+                    backlog.ProjectId == projectId))
                 .ToListAsync();
 
             // Capture final sprint metrics BEFORE archiving or moving tasks.
@@ -285,8 +299,6 @@ namespace Capstone2026.Server.Controllers
         [HttpGet("{boardId:int}/snapshots")]
         public async Task<IActionResult> GetSprintSnapshots(int projectId, int boardId)
         {
-            Console.WriteLine("GET SPRINT SNAPSHOTS ACTION REACHED");
-
             var user = await _userManager.GetUserAsync(User);
 
             if (user == null)

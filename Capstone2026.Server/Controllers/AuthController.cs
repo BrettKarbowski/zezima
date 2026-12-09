@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Capstone2026.Server.Controllers
 {
@@ -74,6 +75,7 @@ namespace Capstone2026.Server.Controllers
         /// </summary>
         /// <param name="request">The login payload containing the username and password.</param>
         /// <returns>Returns a 200 OK response with the authenticated user details, or a 401 Unauthorized response for invalid credentials.</returns>
+        [EnableRateLimiting("Login")]
         [HttpPost("login")]
         public async Task<IActionResult> Login(LoginRequest request)
         {
@@ -93,6 +95,14 @@ namespace Capstone2026.Server.Controllers
                 isPersistent: false,
                 lockoutOnFailure: true
             );
+
+            if (result.IsLockedOut)
+            {
+                return StatusCode(StatusCodes.Status429TooManyRequests, new
+                {
+                    message = "Your account has been temporarily locked. Please try again in 15 minutes."
+                });
+            }
 
             if (!result.Succeeded)
             {

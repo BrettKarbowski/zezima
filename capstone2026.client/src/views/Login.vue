@@ -62,6 +62,7 @@
   const username = ref('')
   const password = ref('')
   const errorMessage = ref('')
+  const showError = ref(false)
 
   async function handleLogin() {
     errorMessage.value = ''
@@ -69,7 +70,7 @@
     const success = await authStore.login(username.value, password.value)
 
     if (!success) {
-      errorMessage.value = 'Invalid username or password.'
+      errorMessage.value = authStore.error ?? 'Unable to log in. Please try again.'
       return
     }
 

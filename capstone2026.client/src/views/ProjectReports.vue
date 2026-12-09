@@ -1,4 +1,8 @@
 <template>
+
+  <ResourceAccessError v-if="accessError" />
+
+  <template v-else>
   <div class="reports-page">
 
     <!-- Shared project navigation -->
@@ -381,13 +385,15 @@
     </v-container>
 
   </div>
+  </template>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
-import ProjectViewNav from '@/components/ProjectViewNav.vue'
+  import ProjectViewNav from '@/components/ProjectViewNav.vue'
+  import ResourceAccessError from '@/components/ResourceAccessError.vue'
 import type { Task } from '@/models/Task'
 import type { ProjectBoard } from '@/models/ProjectBoard'
 
@@ -405,7 +411,12 @@ const API_BASE_URL = (
 ).replace(/\/$/, '')
 
 const route = useRoute()
-const router = useRouter()
+  const router = useRouter()
+  const accessError = ref(false)
+
+  function isResourceAccessError(error: unknown): boolean {
+    return axios.isAxiosError(error) && [403, 404].includes(error.response?.status ?? 0)
+  }
 
 const projectId = computed(() => Number(route.params.projectId))
 
@@ -632,8 +643,13 @@ const sprintHistory = computed(() =>
     })
 )
 
-async function loadReports() {
-  if (!Number.isInteger(projectId.value) || projectId.value <= 0) {
+  async function loadReports() {
+
+    // Reset the access error whenever the report is loaded again
+    accessError.value = false
+
+    if (!Number.isInteger(projectId.value) || projectId.value <= 0) {
+      accessError.value = true
     errorMessage.value = 'Invalid project ID.'
     return
   }
@@ -670,8 +686,13 @@ async function loadReports() {
   } catch (error) {
     console.error('Failed to load project reports:', error)
 
-    errorMessage.value =
-      'Unable to load project reports. Please try again.'
+    if (isResourceAccessError(error)) {
+      accessError.value = true
+      hasLoaded.value = false
+    } else {
+      errorMessage.value =
+        'Unable to load project reports. Please try again.'
+    }
 
   } finally {
     loading.value = false

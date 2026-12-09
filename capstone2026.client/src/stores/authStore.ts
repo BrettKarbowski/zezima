@@ -8,9 +8,12 @@ const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<AuthUser | null>(null)
   const loading = ref(false)
+  const error = ref<string | null>(null);
   
   async function login(username: string, password: string): Promise<boolean> {
     loading.value = true
+    error.value = null
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
@@ -18,16 +21,33 @@ export const useAuthStore = defineStore('auth', () => {
         credentials: 'include',
         body: JSON.stringify({ username, password })
       })
-      if (!response.ok) {
+
+      if (response.status === 429) {
+
+        const data = await response.json().catch(() => ({}))
+
+        error.value = data.message ?? 'Too many attempts. Please wait before trying again.'
+
         user.value = null
         return false
       }
+
+      if (!response.ok) {
+        error.value = 'Invalid username or password.'
+        user.value = null
+        return false
+      }
+
       user.value = await response.json()
       return true
-    } catch (error) {
-      console.error('Login request failed:', error)
+
+    } catch (requestError) {
+
+      console.error('Login request failed:', requestError)
+      error.value = 'Unable to connect to the server. Please try again.'
       user.value = null
       return false
+
     } finally {
       loading.value = false
     }
@@ -68,19 +88,24 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function fetchCurrentUser(): Promise<void> {
+  async function fetchCurrentUser(): Promise<boolean> {
     try {
       const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
         credentials: 'include'
       })
+
       if (!response.ok) {
         user.value = null
-        return
+        return false
       }
+
       user.value = await response.json()
+      return true
+
     } catch (error) {
       console.error('Fetching current user failed:', error)
       user.value = null
+      return false
     }
   }
 
@@ -144,5 +169,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, loading, login, register, logout, fetchCurrentUser, forgotPassword, resetPassword }
+  return { user, loading, error, login, register, logout, fetchCurrentUser, forgotPassword, resetPassword }
 })

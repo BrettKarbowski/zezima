@@ -1,4 +1,8 @@
 <template>
+
+  <ResourceAccessError v-if="accessError" />
+
+  <template v-else>
   <div class="task-page">
 
     <!-- Header -->
@@ -519,6 +523,7 @@
     </v-container>
 
   </div>
+  </template>
 </template>
 
 <script setup lang="ts">
@@ -532,14 +537,20 @@
   import type { Task } from '@/models/Task'
   import type { TaskComment } from '@/models/TaskComment'
   import type { TaskAttachment } from '@/models/TaskAttachment'
+  import ResourceAccessError from '@/components/ResourceAccessError.vue'
 
   const route = useRoute()
   const router = useRouter()
   const taskStore = useTaskStore()
+  const accessError = ref(false)
 
   const API_BASE_URL = (
     import.meta.env.VITE_API_URL ?? ''
   ).replace(/\/$/, '')
+
+  function isResourceAccessError(error: unknown): boolean {
+    return axios.isAxiosError(error) && [403, 404].includes(error.response?.status ?? 0)
+  }
 
   const loading = ref(true)
   const saving = ref(false)
@@ -1000,16 +1011,25 @@
 
   async function loadTask() {
     loading.value = true
+    accessError.value = false
 
     try {
       const taskId = Number(route.params.taskId)
 
+      // Validate the task ID
       if (!Number.isInteger(taskId) || taskId <= 0) {
+        accessError.value = true
         task.value = null
         return
       }
 
       task.value = await taskStore.fetchTask(taskId)
+
+      // Task doesn't exist
+      if (!task.value) {
+        accessError.value = true
+        return
+      }
 
       console.log('Attachments immediately after fetch:', task.value?.attachments)
 
@@ -1024,7 +1044,13 @@
       }
     } catch (error) {
       console.error('Failed to load task:', error)
-      task.value = null
+
+      if (isResourceAccessError(error)) {
+        accessError.value = true
+      } else {
+        task.value = null
+      }
+
     } finally {
       loading.value = false
     }
@@ -1108,20 +1134,11 @@
   }
 
   onMounted(async () => {
-    try {
-      await loadTask()
-      await loadAttachmentPreviews()
+    await loadTask()
 
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        console.error('API request failed:', {
-          url: error.config?.url,
-          status: error.response?.status,
-          data: error.response?.data
-        })
-      } else {
-        console.error('Loading failed:', error)
-      }
+    // Only load attachment previews if the task was successfully loaded
+    if (!accessError.value && task.value) {
+      await loadAttachmentPreviews()
     }
   })
 

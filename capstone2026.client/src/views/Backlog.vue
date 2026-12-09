@@ -1,4 +1,7 @@
 <template>
+  <ResourceAccessError v-if="accessError" />
+
+  <template v-else>
   <ProjectViewNav :boards="projectBoards"
                   @start-sprint="isSprintDialogVisible = true" />
 
@@ -246,7 +249,7 @@
 
             <div v-if="backlogTasks.length === 0" class="empty-state">
               <v-icon icon="mdi-clipboard-text-outline" size="36" />
-              <p>No tasks waiting to be scheduled.</p>
+              <p>No tasks have been added.</p>
             </div>
           </template>
         </draggable>
@@ -259,6 +262,7 @@
   <SprintStartDialog v-model="isSprintDialogVisible"
                      :error-message="sprintError"
                      @start="handleSprintStart" />
+  </template>>
 </template>
 
 <script setup lang="ts">
@@ -270,6 +274,7 @@
   import ProjectViewNav from '@/components/ProjectViewNav.vue'
   import axios from 'axios'
   import SprintStartDialog from '@/components/sprints/SprintStartDialog.vue'
+  import ResourceAccessError from '@/components/ResourceAccessError.vue'
   import type { SprintConfiguration } from '@/models/SprintConfiguration'
   import type { ProjectBoard } from '@/models/ProjectBoard'
   import type { Task } from '@/models/Task'
@@ -277,10 +282,15 @@
   const route = useRoute()
   const router = useRouter()
   const taskStore = useTaskStore()
+  const accessError = ref(false)
 
   const API_BASE_URL = (
     import.meta.env.VITE_API_URL ?? ''
   ).replace(/\/$/, '')
+
+  function isResourceAccessError(error: unknown): boolean {
+    return axios.isAxiosError(error) && [403, 404].includes(error.response?.status ?? 0)
+  }
 
   const isSprintDialogVisible = ref(false)
   const sprintError = ref('')
@@ -493,6 +503,12 @@
 
       projectBoards.value = response.data as ProjectBoard[]
     } catch (error) {
+
+      if (isResourceAccessError(error)) {
+        accessError.value = true
+        return
+      }
+
       console.error('Failed to load project boards:', error)
     }
   }
@@ -651,12 +667,29 @@
   }
   
   onMounted(async () => {
-    await Promise.all([
-      taskStore.fetchTasks(projectId),
-      loadProjectBoards()
-    ])
 
-    console.log('First task:', taskStore.tasks[0])
+    // Make sure the project ID is valid
+    if (!Number.isInteger(projectId) || projectId <= 0) {
+      accessError.value = true
+      return
+    }
+
+    try {
+      await Promise.all([
+        taskStore.fetchTasks(projectId),
+        loadProjectBoards()
+      ])
+
+      console.log('First task:', taskStore.tasks[0])
+    } catch (error) {
+
+      if (!isResourceAccessError(error)) {
+        accessError.value = true
+        return
+      }
+
+      console.error('Failed to laod Backlog:', error)
+    }
   })
 </script>
 
