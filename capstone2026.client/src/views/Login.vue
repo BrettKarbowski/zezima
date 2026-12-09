@@ -33,17 +33,6 @@
           {{ errorMessage }}
         </p>
 
-        <!-- Error message for too many attempts -->
-        <v-snackbar v-model="showError" color="error" timeout="5000">
-          {{ authStore.error }}
-
-          <template #actions>
-            <v-btn variant="text" @click="showError = false">
-
-            </v-btn>
-          </template>
-        </v-snackbar>
-
         <div class="form-actions">
           <button type="submit"
                   class="auth-button save-btn"
@@ -80,9 +69,8 @@
 
     const success = await authStore.login(username.value, password.value)
 
-    if (!success && authStore.error) {
-      errorMessage.value = 'Invalid username or password.'
-      showError.value = true
+    if (!success) {
+      errorMessage.value = authStore.error ?? 'Unable to log in. Please try again.'
       return
     }
 

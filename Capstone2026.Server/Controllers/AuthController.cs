@@ -38,7 +38,6 @@ namespace Capstone2026.Server.Controllers
         /// </summary>
         /// <param name="request">The registration payload containing the username, email, and password.</param>
         /// <returns>Returns a 200 OK response with the created user details, or a 400 Bad Request if validation fails.</returns>
-        [EnableRateLimiting("Login")]
         [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterRequest request)
         {
@@ -96,6 +95,14 @@ namespace Capstone2026.Server.Controllers
                 isPersistent: false,
                 lockoutOnFailure: true
             );
+
+            if (result.IsLockedOut)
+            {
+                return StatusCode(StatusCodes.Status429TooManyRequests, new
+                {
+                    message = "Your account has been temporarily locked. Please try again in 15 minutes."
+                });
+            }
 
             if (!result.Succeeded)
             {
@@ -156,7 +163,6 @@ namespace Capstone2026.Server.Controllers
         /// Requests a password reset email. The response does not reveal
         /// whether an account exists for the supplied email address.
         /// </summary>
-        [EnableRateLimiting("Login")]
         [HttpPost("forgot-password")]
         public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request)
         {
@@ -204,7 +210,6 @@ namespace Capstone2026.Server.Controllers
         /// <summary>
         /// Resets a user's password using an ASP.NET Identity reset token.
         /// </summary>
-        [EnableRateLimiting("Login")]
         [HttpPost("reset-password")]
         public async Task<IActionResult> ResetPassword(ResetPasswordRequest request)
         {
