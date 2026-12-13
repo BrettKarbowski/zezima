@@ -571,20 +571,3 @@ Task status changes and board movements trigger snapshot recalculation. Ending a
 ### File metadata and bytes are split
 
 PostgreSQL stores attachment metadata and ownership. Blob storage stores attachment bytes. Downloads pass through the API, which authorizes membership before opening a blob stream.
-
-### No automated application tests found
-
-No application test project or test file was found in the repository. Frontend `package.json` also contains no test script. This document therefore does not assert test coverage or a test command that is not provided by the source.
-
-## 13. Items that could not be verified
-
-- Azure infrastructure provisioning details.
-- Azure managed identity setup and role assignments.
-- Azure PostgreSQL resource details and backup configuration.
-- Production database migration automation.
-- API deployment automation.
-- DNS and TLS certificate configuration.
-- Blob container lifecycle, retention, and disaster recovery.
-- Role-based behavior beyond the stored `ProjectMember.Role` field.
-- CI/CD test jobs or application test suites.
-- Whether the local Docker Compose configuration currently builds successfully.
