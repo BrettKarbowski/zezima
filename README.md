@@ -260,7 +260,20 @@ For a backend deployment, the code expects `ConnectionStrings__PostgresConnectio
 | Frontend container reports Node engine warnings or build errors | The frontend package requires Node `22.18.x` or `24.12.0+`, while its Dockerfile uses Node 20. Update/verify the Docker base image before treating container builds as supported. |
 | EF migration tooling fails to load or apply migrations | Check the .NET SDK and note the repository pins `dotnet-ef` 11.0.0 while EF Core packages are 10.0.12. Confirm a compatible tool version before updating a database. |
 
-## 17. Additional documentation
+## 17. Documentation
+
+### Project documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Database](docs/DATABASE.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Developer guide](docs/DEVELOPER_GUIDE.md)
+- [Security](docs/SECURITY.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [User guide](docs/USER_GUIDE.md)
+- [Handoff checklist](docs/HANDOFF_CHECKLIST.md)
+
+### Repository resources
 
 - [Docker notes](README.Docker.md) — generic Docker build/run guidance. It does not describe this repository's multi-service Compose configuration in detail.
 - [Frontend README](capstone2026.client/README.md) — Vue/Vite template guidance; some setup commands remain useful, but the document is not a full Zezima application guide.
