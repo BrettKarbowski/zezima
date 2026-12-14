@@ -57,21 +57,14 @@
 
 ---
 
-## Client Sign-Off
-
-By signing below, the client confirms receipt of the Zezima application, source code, and accompanying documentation.
-
-**Client Representative:** __________________________________
-
-**Signature:** ____________________________________________
-
-**Date:** _________________________________________________
-
-**Development Team Representative:** ________________________
-
-**Signature:** ____________________________________________
-
-**Date:** _________________________________________________
+### Sign-Off
+ 
+By signing below, each party confirms the information recorded on this handoff form. Signatures establish delivery confirmation only, unless a separate signed agreement expressly identifies additional acceptance criteria or ongoing maintenance obligations.
+ 
+| Role | Name / Signature | Date |
+|---|---|---|
+| Client representative | | |
+| Development team representative | | |
 
 ### Outstanding Items or Comments
 
