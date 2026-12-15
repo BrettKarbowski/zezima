@@ -9,7 +9,7 @@ services:
       - "5000:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - ConnectionStrings__DefaultConnection=Host=postgres_db;Port=5432;Database=zezimadb;Username=myuser;Password=YourStrongPassword123!
+      - ConnectionStrings__DefaultConnection=${LOCAL_HOST_DOCKER_CONNECTION_STRING}
       - Storage__Azure__ServiceUri=${AZURE_STORAGE_SERVICE_URI}
       - Storage__Azure__ContainerName=${AZURE_STORAGE_CONTAINER_NAME}
       - Gmail__Address=${GMAIL_ADDRESS}
@@ -38,9 +38,9 @@ services:
     image: postgres:16-alpine
     container_name: capstone2026_postgres
     environment:
-      POSTGRES_USER: myuser
-      POSTGRES_PASSWORD: YourStrongPassword123!
-      POSTGRES_DB: zezimadb
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "5432:5432"
     volumes:
@@ -51,8 +51,8 @@ services:
     image: dpage/pgadmin4:latest
     container_name: capstone2026_pgadmin
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@example.com
-      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
     ports:
       - "5050:80" # Access pgAdmin at http://localhost:5050
     depends_on:
@@ -61,38 +61,3 @@ services:
 volumes:
   pgdata:  
   attachment_storage:
-
-
-# The commented out section below is an example of how to define a PostgreSQL
-# database that your application can use. `depends_on` tells Docker Compose to
-# start the database before your application. The `db-data` volume persists the
-# database data between container restarts. The `db-password` secret is used
-# to set the database password. You must create `db/password.txt` and add
-# a password of your choosing to it before running `docker compose up`.
-#     depends_on:
-#       db:
-#         condition: service_healthy
-#   db:
-#     image: postgres
-#     restart: always
-#     user: postgres
-#     secrets:
-#       - db-password
-#     volumes:
-#       - db-data:/var/lib/postgresql/data
-#     environment:
-#       - POSTGRES_DB=example
-#       - POSTGRES_PASSWORD_FILE=/run/secrets/db-password
-#     expose:
-#       - 5432
-#     healthcheck:
-#       test: [ "CMD", "pg_isready" ]
-#       interval: 10s
-#       timeout: 5s
-#       retries: 5
-# volumes:
-#   db-data:
-# secrets:
-#   db-password:
-#     file: db/password.txt
-
